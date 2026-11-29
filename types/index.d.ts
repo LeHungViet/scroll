@@ -354,3 +354,32 @@ export function createVaultSecretProvider(opts?: Record<string, unknown>): Vault
 
 // SCROLL 2.21 (sec 70) Global Proactive Attention Engine re-exports
 export * from './proactive.d.ts';
+
+// SCROLL 2.22 -- Zero-Bleed Multi-Workspace Memory, Owner-Proof Gate, OTP Linking, SSRF-Hardened W24 & HKDF Control Plane
+export const STRICT_OWNER_PROOF_METHODS: readonly string[];
+export const W24_CONTROL_PROTOCOL: string;
+export const W24_CONTROL_DEFAULT_MAX_SKEW_SEC: number;
+export const W24_DEFAULT_MEDIA_MAX_BYTES: number;
+export function isPrivateOrBlockedIp(rawIp: string): boolean;
+export function assertSafeMediaUrl(rawUrl: string, opts?: Record<string, unknown>): Promise<URL>;
+export function isVerifiedStrictDm(channelMeta: Record<string, unknown> | null | undefined, botPubkey: string, senderId: string): boolean;
+export function deriveW24ControlKey(webhookSecret: string, purpose?: string): Buffer;
+export function createNonceReplayGuard(opts?: { ttlSec?: number; maxEntries?: number }): {
+  consume(key: string, nowSec?: number): boolean;
+  has(key: string, nowSec?: number): boolean;
+  size(): number;
+};
+export function signW24Control(opts: Record<string, unknown>): {
+  protocol: string;
+  bindingId: string;
+  timestamp: string;
+  nonce: string;
+  actorPubkey: string;
+  signature: string;
+};
+export function verifyW24Control(opts: Record<string, unknown>): {
+  ok: boolean;
+  reason: string;
+  bindingId?: string;
+  actorPubkey?: string;
+};
