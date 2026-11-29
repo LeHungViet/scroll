@@ -383,3 +383,6 @@ export function verifyW24Control(opts: Record<string, unknown>): {
   bindingId?: string;
   actorPubkey?: string;
 };
+
+// SCROLL 2.23 (sec 71) Multi-Channel Policy Lattice & Signed Receipts (`scroll-policy/v1`)
+export * from './policy.d.ts';

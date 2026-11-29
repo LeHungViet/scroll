@@ -1196,6 +1196,36 @@ SCROLL 2.7 completes the Gricean triad at the runtime boundary so every conforma
 
 ---
 
+## §71 — Multi-Channel Policy Lattice & Signed Receipts (`scroll-policy/v1`, v2.23.0)
+
+`lib/policy.js` (exported at `@agentpro/scroll/policy` and re-exported on `@agentpro/scroll`, with TypeScript definitions in `types/policy.d.ts`) defines a zero-dependency, 100% pure-function compliance protocol for evaluating, narrowing, hashing, signing, and verifying multi-channel agent policies without hardcoding platform or organization names.
+
+### 71.1 3-Layer Policy Lattice ($E = C \sqcap F \sqcap R$)
+
+Every channel binding evaluates three normalized `PolicyLayer` inputs (`ownerCeiling` **`C`**, `platformFloor` **`F`**, `userRequest` **`R`**) under `SCROLL_POLICY_VERSION = 'scroll-policy/1'` via `normalizePolicyLayer(raw, { strict })` and `evaluatePolicy(...)`:
+
+- **Version Downgrade Guard:** Any layer declaring an unrecognized or older `v` below `minPolicyVersion` fails closed with `ERR_POLICY_VERSION_DOWNGRADE`.
+- **Access Axis (`owner-only < allowlist < anyone`):** Takes the lattice minimum across declared layers and intersects non-null `allowList` arrays (lowercased, deduplicated, capped at 200). If the resulting `mode === 'allowlist'` has `allowList.length === 0`, the engine preserves `mode: 'allowlist'` + `allowList: []` and stamps `effectiveAccessMode: 'owner-only'` and `failClosedToOwnerOnly: true` so runtimes never interpret an empty allowlist as open access. `access.allowPeerAgents` is the logical `AND` across all three layers (fail-closed `false`).
+- **Knowledge & Tools Axes (`none < restricted < full`):** Takes the lattice minimum across declared layers and intersects non-null `allowedDocIds`, `allowedSharedDocIds`, `allowedMountIds`, and `allowedMcpIds`. When `mode === 'none'`, all lists collapse to `[]`; when `mode === 'restricted'` and no layer declares a list, lists default fail-closed to `[]`; `tools.allowCompanion` is the logical `AND` across all three layers (fail-closed `false`).
+- **Memory Axis:** Takes lattice minima for `ownerDmPersistence` / `groupPersistence` (`none < session < persistent`) and `ownerDmSharing` (`isolated < unified`). `groupSharing` is unconditionally locked to `'isolated'`.
+- **Behavior Axis:** `replyLang` resolves strictly by precedence `F.replyLang > R.replyLang (if within C.allowedReplyLangs) > C.replyLang > null`; if `F.replyLang` conflicts with non-empty `C.allowedReplyLangs`, evaluation fails with `ERR_POLICY_CONFLICT`. `displayName` is sanitized via `sanitizeDisplayName(raw, maxLen = 40)` (stripping control characters, newlines, bidi markers, backticks, `[` `]` `<` `>`) and is strictly display metadata. `buildReplyLanguageDirective(replyLang, surfaceLabel)` accepts only the closed `POLICY_SUPPORTED_LANGS` enum (`en`, `vi`, `ko`, `id`) and returns `""` for any unrecognized input, preventing prompt injection.
+- **Obligations & Extensions Fail-Closed:** Obligations take the union $O = O_F \cup O_C \cup O_R$; any obligation outside `supportedObligations` fails closed with `ERR_POLICY_UNSUPPORTED_CRITICAL`. Extensions with `crit: true` outside `supportedExtensions` fail closed with `ERR_POLICY_UNSUPPORTED_CRITICAL`; unsupported `crit: false` extensions are recorded transparently in `ignored[]` (`{ id, reason: 'unsupported_advisory' }`).
+
+### 71.2 Asymmetric Host Transitions (`canTransitionFromHost`)
+
+External channel hosts updating layer **`R`** without mutating Owner Ceiling **`C`** are validated by `canTransitionFromHost({ currentLayers, patchFromHost, supportedExtensions, supportedObligations, allowHostRestoreWithinCeiling = false })`:
+
+- By default (`allowHostRestoreWithinCeiling: false`), external hosts may only narrow permissions (`anyone -> allowlist -> owner-only`, `full -> restricted -> none`, removing entries from `allowList`), and any widening attempt fails with `ERR_POLICY_WIDENING_FORBIDDEN`.
+- Hosts may switch `behavior.replyLang` within `C.allowedReplyLangs` when `F.replyLang` is not locked; invalid language strings fail with `ERR_POLICY_INVALID_LANG`.
+
+### 71.3 Canonical JSON (JCS), HKDF Receipt Key & Constant-Time Verification
+
+- **`canonicalizeJson(value)` & `computePolicyHash(obj)`:** Pure-JS RFC 8785 subset (recursive UTF-16 key sort, omits `undefined`, preserves array order) hashed with SHA-256 hex. `floorHash = computePolicyHash(F)`.
+- **`derivePolicyReceiptKey({ secret, platform, workspaceId, bindingId })`:** Derives a 32-byte Buffer via `HKDF-SHA256(ikm = secret, salt = "scroll-policy/v1", info = "scroll-policy/v1/receipt|<platform>|<workspaceId>|<bindingId>")`, cryptographically binding receipts to `(platform, workspaceId, bindingId)` against cross-workspace replay.
+- **`signPolicyReceipt(...)` & `verifyPolicyReceipt(...)`:** Signs `{ v, bindingId, platform, workspaceId, agentId, policyRev, floorHash, effective, obligations, ignored, iat }` with `policyHash` and `mac = "sha256=" + HMAC_SHA256(key, "scroll-policy/v1/receipt|" + policyHash)`. Verification enforces `v === 'scroll-policy/1'` (`ERR_POLICY_VERSION_DOWNGRADE`), scope equality (`ERR_POLICY_RECEIPT_INVALID`), monotonic `policyRev >= minRev` (`ERR_POLICY_REV_CONFLICT`), and `crypto.timingSafeEqual` on both `policyHash` and `mac`.
+
+---
+
 ## Design note — §28–30 and the failure they answer
 
 §21 (risk), §22 (grounding) and §1.4 (enforce at the tool boundary) compensate for weaknesses of the *model*: it does not understand consequences, it hallucinates identifiers, it will not stop on its own.

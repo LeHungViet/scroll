@@ -50,6 +50,7 @@ export * from './lib/ledger.js';
 export * from './lib/alerts.js';
 export * from './lib/proactive.js';
 export * from './lib/proactive-store.js';
+export * from './lib/policy.js';
 export {
   ALERTS_CALLBACK_NAMESPACE,
   makeAlertCallbackData,
