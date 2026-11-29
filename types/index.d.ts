@@ -351,3 +351,6 @@ export function normalizeOrigin(rawOrigin: string): NormalizedOrigin | null;
 export function matchesAllowedDomain(activeOrigin: string, allowedDomains?: string[], opts?: { matchMode?: string }): boolean;
 export function redactSecretsDeep<T>(value: T, activeSecrets?: Array<{ name: string; value: string }>, depth?: number): T;
 export function createVaultSecretProvider(opts?: Record<string, unknown>): VaultSecretProvider;
+
+// SCROLL 2.21 (sec 70) Global Proactive Attention Engine re-exports
+export * from './proactive.d.ts';

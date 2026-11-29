@@ -942,7 +942,7 @@ async function run() {
     assert.ok(html.includes('href="https://outlook.live.com/mail/0/inbox/id/abc"'));
     assert.ok(!html.includes('evil-phish.xyz'), 'phishing anchor href must be stripped');
 
-    // Human style controller sends ZERO buttons on non-action alerts and supports composeNotice veto
+    // Human style controller sends ZERO buttons on non-action alerts and blocks illegal LLM veto on P1/P0
     const sent = [];
     const ctrl = createAlertsController({
       ledger,
@@ -954,14 +954,18 @@ async function run() {
         return { text: 'Hey, did you just sign in to <b>Google</b> and add a Facebook <b>passkey</b>?', parseMode: 'HTML' };
       },
     });
-    await ctrl.dispatchDueNotices({
+    const dispatchRes = await ctrl.dispatchDueNotices({
       nowMs: now + 25 * 60_000,
       sendOwnerMessage: async (card) => { sent.push(card); return { messageId: 'm_hum_1' }; },
     });
-    assert.equal(sent.length, 1, 'vetoed case must be suppressed, security burst must be sent');
+    // sec 70 invariant: P1 mbEmail CANNOT be suppressed by LLM synthesizer veto!
+    assert.equal(sent.length, 2, 'P1 case must be immune to LLM veto and both alerts must deliver');
+    assert.ok(
+      dispatchRes.blockedLlmVetoes.some((v) => v.caseId === mbEmail.case.caseId && v.severity === 'P1'),
+      'attempted LLM veto on P1 case must be recorded in blockedLlmVetoes'
+    );
     assert.equal(sent[0].buttons.length, 0, 'human style non-action alert must have zero robotic buttons');
-    assert.equal(ledger.getCase(mbEmail.case.caseId).state, 'closed');
-    assert.equal(ledger.getCase(mbEmail.case.caseId).closedReason, 'low_priority_veto');
+    assert.equal(ledger.getCase(mbEmail.case.caseId).state, 'open', 'P1 case must remain open after blocked LLM veto');
   });
 
   // ── T11: Rollup uses composeDigest/veto (no legacy card leak) + same-timestamp rephrase dedup ──
@@ -1057,9 +1061,8 @@ async function run() {
       composeDigest: async (items, opts) => {
         if (opts?.isRollup) sawRollupFlag = true;
         return {
-          text: 'Hey, quick heads-up on <b>MBBank</b> — please check directly in the app.',
+          text: 'Hey, quick heads-up on <b>MBBank</b> and <b>Vercel</b> — please check directly in the apps.',
           parseMode: 'HTML',
-          vetoCaseIds: [c5.case.caseId],
           buttons: [],
         };
       },
@@ -1074,8 +1077,44 @@ async function run() {
     assert.ok(rollupDeliveries[0].card.text.includes('quick heads-up on <b>MBBank</b>'));
     assert.ok(!rollupDeliveries[0].card.text.includes('[link-removed]'));
     assert.equal(rollupDeliveries[0].card.buttons.length, 0);
-    assert.equal(ledger.getCase(c5.case.caseId).state, 'closed', 'vetoed rollup case must be suppressed');
     assert.ok(c4.case.caseId);
+    assert.ok(c5.case.caseId);
+
+    // 4. Verify LLM veto in digest: P2 case CAN be vetoed while P1 case is immune
+    const dir2 = tmpDir();
+    const ledger2 = createAlertLedger({
+      stateDir: dir2,
+      shadowMode: false,
+      digestHours: [10],
+      pinnedDomains: ['vercel.com'],
+      clock: () => now,
+    });
+    const p2Case = ledger2.ingestSignal({
+      signalId: 'p2_dig_1',
+      source: 'gmail',
+      isEmail: true,
+      fromDomain: 'newsletter.example.org',
+      category: 'ops_general',
+      stage: 'reminder',
+      baseScore: 45,
+      summary: 'Routine monthly usage report available',
+      occurredAt: now,
+      observedAt: now,
+    });
+    assert.equal(p2Case.case.severity, 'P2');
+    const ctrlVeto = createAlertsController({
+      ledger: ledger2,
+      ownerIds: ['1330502578'],
+      style: 'human',
+      format: 'html',
+      composeDigest: async () => ({ vetoCaseIds: [p2Case.case.caseId], skipReason: 'low_signal_p2' }),
+    });
+    await ctrlVeto.dispatchDueNotices({
+      nowMs: now,
+      sendOwnerMessage: async () => ({ messageId: 'm_dig_none' }),
+    });
+    assert.equal(ledger2.getCase(p2Case.case.caseId).state, 'closed', 'P2 case may still be vetoed by digest synthesizer');
+    assert.equal(ledger2.getCase(p2Case.case.caseId).closedReason, 'low_signal_p2');
   });
 
   console.log(`\nALL ${passed}/11 §51 Smart Alerts gates PASSED!`);

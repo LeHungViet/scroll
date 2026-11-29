@@ -48,6 +48,14 @@ export * from './lib/digest.js';
 export * from './lib/installers.js';
 export * from './lib/ledger.js';
 export * from './lib/alerts.js';
+export * from './lib/proactive.js';
+export * from './lib/proactive-store.js';
+export {
+  ALERTS_CALLBACK_NAMESPACE,
+  makeAlertCallbackData,
+  parseAlertCallbackData,
+  isAlertCallbackData,
+} from './lib/chat-sdk/alerts-controller.js';
 export * from './lib/skill-eval.js';
 // Explicit disambiguation for `parseAmount` exported by both `people.js` and `grounding.js`
 export { parseAmount } from './lib/grounding.js';

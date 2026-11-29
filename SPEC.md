@@ -1153,6 +1153,49 @@ SCROLL 2.7 completes the Gricean triad at the runtime boundary so every conforma
 
 ---
 
+## §70 — Global Proactive Attention Engine (v2.21.0)
+
+`lib/proactive.js` and `lib/proactive-store.js` (also exported on `@agentpro/scroll`, `@agentpro/scroll/chat`, and `@agentpro/scroll/proactive`) define a zero-dependency, domain-agnostic coordination kernel across **all proactive sources** (Smart Alerts, Calendar, Email, Crons, Group Mentions, Durable Jobs) without coupling SCROLL to any database, transport SDK, or vertical vendor list.
+
+### 70.1 Core Architectural Invariants
+
+1. **100% Domain-Agnostic & Zero-Hardcode Core:** Zero runtime dependencies (`dependencies: {}`), no SQLite/Postgres/HTTP/Telegram SDK imports, and no hardcoded organization, city, or vendor lists. Host applications supply domain aliases (`aliasMap`), billing proxies (`billingProxies`), category multipliers (`categoryMultipliers`), and durable storage via `ProactiveStoreInterface`.
+2. **Hard Separation of Deduplication from Correlation:**
+   - **Deduplication (`scroll-outbox/v1`):** Deterministic, versioned structured identity `(tenantId, agentId, audienceKey, dedupeKey)` where `dedupeKey = buildOutboundDedupeKey({ subjectKey, occurrenceKey, materialDeltaKey })`. SimHash is NEVER used as a hard dedup gate (it acts strictly as a soft similarity hint). Rescheduling a meeting (`11:15-13:15` -> `11:45-13:45`) changes `materialDeltaKey` and is never falsely suppressed; recurring weekly events carry distinct `occurrenceKey` values and are never blocked by prior week deliveries even with identical prose.
+   - **Read-Time Correlation (`correlateSignalsForDelivery`):** Evaluates 4 axes at delivery time (`entities` exact canonical typed ref match, `timeSpan` overlap/proximity, `focusContext` overlap, `similarity` numeric-separated bigram SimHash hint) to group related signals side-by-side WITHOUT merging distinct `caseKey` lifecycles or overwriting `frozenAction` payloads.
+3. **ACL-Before-Correlation (`AudienceLattice`):** Every signal carries `(tenantId, agentId, audienceScope, roomId, audienceKey)` (`owner_dm` or `room_scoped:<roomId>`). Access is checked BEFORE correlation, deduplication, or rendering:
+   - Strictly one-way: `room_scoped(<roomA>)` signals may flow upward into `owner_dm` synthesis, while `owner_dm` signals NEVER leak into any `room_scoped(*)` target, and `room_scoped(<roomA>)` NEVER leaks into `room_scoped(<roomB>)`.
+   - Cross-agent isolation defaults to **DENY** unless an explicit, non-expired `crossAgentGrants` entry authorizes the reader.
+4. **2-Phase Real Receipts (`OutboundLedger`) & LLM Safety Boundary:**
+   - Phase 1 (`claimOutboxSlot`): Atomically claims `(tenantId, agentId, audienceKey, dedupeKey)` with status `'claimed'` BEFORE transport I/O. Concurrent workers racing on the same key yield exactly one `claimed: true`.
+   - Phase 2 (`confirmOutboxDelivery` / `markOutboxResult`): Transitions to `'accepted_by_provider'` ONLY when supplied a real, non-placeholder `providerMessageId` (rejecting empty strings and placeholders such as `'sent'`, `'digest'`, `'rollup'`, `'ok'`, `'pending'`). Transport timeouts or ambiguous errors transition to `'unknown'`, blocking blind duplicate retries for the same `materialDeltaKey` while still allowing immediate delivery if priority escalates (`P2 -> P0` changes `materialDeltaKey`).
+   - **LLM Veto Guard (`alerts-controller.js`):** LLM synthesizers (`composeNotice` / `composeDigest`) may refine wording or veto `P2`/`P3` items, but can NEVER suppress or close `P0` or `P1` cases (`skip: true` and `vetoCaseIds` are ignored for `P0`/`P1`).
+5. **Typed Canonical Entities, Mandatory TTL & Redaction (`scroll-signal/v2`):**
+   - `normalizeSignalEnvelope` requires a finite `expiresAt` (no immortal signals), validates typed entity references (`org:`, `person:`, `project:`, `loc:`, `slot:`, `inv:`, `chat:`, `app:`, `asset:`, `topic:`, `ref:`) rejecting bare `< 3`-character tokens, strips control characters/URLs/OTPs/card numbers/Bearer tokens via `redactSensitivePayload` (`<= 240` chars), and computes `materialDeltaKey` and numeric-separated bigram `simhash64`.
+   - Expired (`nowMs >= expiresAt`) and retracted (`status === 'retracted'`) signals are excluded from active queries, correlation, and anchor bundles.
+
+### 70.2 `FocusGuard`, Anchor Deltas, 0-LLM Calendar JIT & Cron Side-Effect Fence
+
+- **`evaluateFocusGuard` & `evaluateAttentionPolicy`:** When an active `blocksFocus: true` signal spans `nowMs`, signals with `deferOnFocus: true` and priority `P2`/`P3` are held until `focusEnd + releaseBufferMs` (default `+2m`). Escalations (`P0` with `CRYPTO_VERIFIED`/`INTERNAL_TRUSTED`, or imminent `< 30m` events) bypass FocusGuard and deliver immediately.
+- **`buildAnchorDeltaBundle`:** Compiles morning/evening anchor digests strictly from active, ACL-filtered, non-expired signals that have not already been delivered in `recentOutbound` (same `dedupeKey`), preserving every signal's `caseKey` and `frozenAction`.
+- **`computeCalendarJitTriggers`:** 0-LLM deterministic calendar planner (`llmCalls: 0`) that emits `routine_zero_llm` triggers with overlapping weather/traffic overlay signals for personal events, and `dossier_trigger` (`requiresLlmDossier: true`) at `T-35m` (configurable) for project/organization meetings.
+- **Cron Double-Send & Tool Side-Effect Fence (`evaluateCronDoubleSend`, `getCronToolSideEffectPolicy`, `isToolAllowedForDeliveryMode`, `lib/scheduler.js`):**
+  - `scheduler.js` adds `deliveryMode` (`'direct' | 'pool' | 'trigger' | 'anchor' | 'immediate'`, default `'direct'`) and `deferOnFocus` (default `false`), and separates `probeRuns`/`dailyProbeRuns` from `llmRuns`/`dailyRuns` so 0-LLM silent probes never exhaust `maxDailyRuns`.
+  - In `pool` and `anchor` modes, `getCronToolSideEffectPolicy` fences direct-send tools (e.g. `send_telegram_message`) so background cron runs publish signals instead of bypassing the Attention Engine; `evaluateCronDoubleSend` prevents wrapper double-sends when the turn already delivered to `targetChatId`.
+
+### 70.3 `ProactiveStoreInterface` & §51 Hardening / Zero-Breakage Migration
+
+- **`ProactiveStoreInterface` (`lib/proactive-store.js`):** Dependency-injected 10-method contract validated by `validateProactiveStore(store)` (`upsertSignal`, `retractSignal`, `pruneExpired`, `listActiveSignals`, `claimOutboxSlot`, `confirmOutboxDelivery`, `markOutboxResult`, `listRecentOutbound`, `appendDecision`, `listDecisions`). `createProactiveStore({ filePath })` ships a reference in-memory and crash-safe append-only JSONL implementation (no 16MB synchronous snapshot rewrites, no hostname-pinned lock deadlocks).
+- **§51 Hardening (`lib/alerts.js` & `lib/chat-sdk/alerts-controller.js`):**
+  - Exports `isAlertCallbackData(data)` alongside `parseAlertCallbackData(data)`, preserving `sa:<caseId>:<verb>` 100% verbatim.
+  - Injects `billingProxies` and `categoryMultipliers` options on `createAlertLedger`, `extractEffectiveVendor`, `extractCanonicalFeatures`, and `computeUrgencyAndSeverity`.
+  - Tightens Tier-2 auto-merge (`crossChannelBonus` lowered to `0.20` + requires a concrete anchor: `vendorMatch || acctMatch || amountMatch || deadlineMatch`).
+  - Recovers stale `alerts.lock` across container restarts (`staleLockMs`, default `30_000` regardless of hostname) and prunes expired closed/auto-resolved cases (`retentionDays`, default `45`), expired mutes, and expired demotions (`demotionTtlDays`, default `30`).
+  - Adds opt-in `twoPhaseReceipt` mode and `confirmNoticeDelivery()` on `createAlertsController` + `strictProviderMessageId` on `ledger.confirmNotice`.
+  - Exports pure `importLegacyAlertCasesV1(rawJson, opts)` to migrate legacy `scroll-alerts/1` `cases.json` files into Host SQLite/Postgres stores while preserving every `caseId`.
+
+---
+
 ## Design note — §28–30 and the failure they answer
 
 §21 (risk), §22 (grounding) and §1.4 (enforce at the tool boundary) compensate for weaknesses of the *model*: it does not understand consequences, it hallucinates identifiers, it will not stop on its own.
