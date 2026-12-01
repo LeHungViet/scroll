@@ -218,9 +218,9 @@ test('v2.20.1 P0-2..P0-8 & P1-1..P1-8: DurableJob prototype pollution, cancel/pa
 
     // C12: detectPoliteBailout eliminates 3rd-person false positives while catching curly apostrophes & adverbs
     assert.equal(detectPoliteBailout('The portal will notify you once it finishes.').detected, false);
-    assert.equal(detectPoliteBailout('Hệ thống sẽ báo lại qua email sau khi duyệt.').detected, false);
+    assert.equal(detectPoliteBailout('H\u1ec7 th\u1ed1ng s\u1ebd b\u00e1o l\u1ea1i qua email sau khi duy\u1ec7t.').detected, false);
     assert.equal(detectPoliteBailout('I\u2019ll automatically check back later!').detected, true);
-    assert.equal(detectPoliteBailout('Em sẽ chủ động theo dõi và báo lại ngay.').detected, true);
+    assert.equal(detectPoliteBailout('Em s\u1ebd ch\u1ee7 \u0111\u1ed9ng theo d\u00f5i v\u00e0 b\u00e1o l\u1ea1i ngay.').detected, true);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -297,10 +297,10 @@ test('v2.20.1 P0-9/10/11 & C8/C9/C13/H8: WakeBus eliminates 5ms spin loop, isola
       authority: { ticketId: 'tk_8', policySnapshot: { groupPolicy: 'owner_or_approve', ownerInRoom: true } },
     }).job;
     const ce = store.claimJob({ jobId: jEsc.jobId, liveAuth: { botInRoom: true, ownerInRoom: true } });
-    const oe = store.openAsk({ jobId: jEsc.jobId, revision: ce.revision, jobEpoch: ce.jobEpoch, leaseToken: ce.leaseToken, targetRole: 'owner', kind: 'choice', question: 'Duyệt xuất báo cáo quý?', options: [{ id: 'a', label: 'Duyệt ngay' }] });
+    const oe = store.openAsk({ jobId: jEsc.jobId, revision: ce.revision, jobEpoch: ce.jobEpoch, leaseToken: ce.leaseToken, targetRole: 'owner', kind: 'choice', question: 'Duy\u1ec7t xu\u1ea5t b\u00e1o c\u00e1o qu\u00fd?', options: [{ id: 'a', label: 'Duy\u1ec7t ngay' }] });
     // Owner replying in Owner DM (`chatId === ownerId`) MUST match!
     const dmMatch = matchWakeCueCandidates({
-      text: `Duyệt ngay ${oe.ask.askId}`,
+      text: `Duy\u1ec7t ngay ${oe.ask.askId}`,
       senderId: 'u_own',
       chatId: 'u_own',
       openAsks: store.listAsks(),

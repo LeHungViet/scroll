@@ -280,13 +280,13 @@ test('SCROLL 2.17: Dual-Speed Sprint/Marathon, callback-before-park, 0-LLM Host 
     assert.equal(tSsrf.probeRejected[0].code, 'ERR_PROBE_NOT_REGISTERED');
 
     // Anti-bailout detector catches polite future promises without job_yield
-    const bail = detectPoliteBailout('Khi nào xử lý xong mình sẽ kiểm tra lại và báo ngay nhé!', {
+    const bail = detectPoliteBailout('Khi n\u00e0o x\u1eed l\u00fd xong m\u00ecnh s\u1ebd ki\u1ec3m tra l\u1ea1i v\u00e0 b\u00e1o ngay nh\u00e9!', {
       toolTraces: [{ name: 'vm_render', result: { status: 'processing' } }],
       hasJobYield: false,
     });
     assert.equal(bail.detected, true);
     assert.equal(bail.code, 'POLITE_BAILOUT_BLOCKED');
-    assert.equal(detectPoliteBailout('Khi nào xử lý xong mình sẽ báo ngay!', { hasJobYield: true }).detected, false);
+    assert.equal(detectPoliteBailout('Khi n\u00e0o x\u1eed l\u00fd xong m\u00ecnh s\u1ebd b\u00e1o ngay!', { hasJobYield: true }).detected, false);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
