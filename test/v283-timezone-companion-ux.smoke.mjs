@@ -285,7 +285,8 @@ await check('5. ScrollAgentHost E2E: live Region-C clock follows speaker -> prin
     });
     const m1 = seenUserMsgs[0];
     assert.ok(m1.lastUser.includes('[Current time: Wed, 2026-11-25 14:00 · Asia/Tokyo (UTC+09:00)]'), `Expected Asia/Tokyo clock! Got: ${m1.lastUser}`);
-    assert.ok(m1.all.some((m) => m.role === 'assistant' && String(m.content).includes('Draft report:')), 'Mirrored cron draft must appear in history!');
+    assert.ok(m1.lastUser.includes('Draft report:') && m1.lastUser.includes('<recent_proactive_context'), 'Mirrored cron draft must appear in <recent_proactive_context> reference block!');
+    assert.ok(!m1.all.some((m) => m.role === 'assistant' && String(m.content).includes('Draft report:')), 'Automated cron draft must NOT pollute role=assistant conversational history!');
     assert.ok(m1.lastUser.includes('shape=action_exec'), 'Approval after mirrored proposal must classify as action_exec!');
 
     // Explicit per-turn override (e.g. web client traveling in America/New_York) overrides speaker timezone!
