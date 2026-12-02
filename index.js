@@ -53,6 +53,7 @@ export * from './lib/proactive-store.js';
 export * from './lib/policy.js';
 export {
   ALERTS_CALLBACK_NAMESPACE,
+  validateAlertRuntimeWiring,
   makeAlertCallbackData,
   parseAlertCallbackData,
   isAlertCallbackData,

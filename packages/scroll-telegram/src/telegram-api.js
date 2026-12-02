@@ -3,6 +3,44 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+/**
+ * Normalizes Telegram getFile `file_path` across both Cloud Bot API (`photos/file_0.jpg`)
+ * and Local Bot API Server `--local` absolute paths (`/var/lib/telegram-bot-api/<token>/photos/file_0.jpg`).
+ * Rejects path traversal segments cleanly.
+ */
+export function normalizeTelegramFilePath(filePath, token = '') {
+  let raw = String(filePath || '').trim().replace(/\\/g, '/');
+  if (!raw) throw new Error('ERR_INVALID_TELEGRAM_FILE_PATH:empty');
+  const tok = String(token || '').trim();
+  if (tok) {
+    const marker = `/${tok}/`;
+    const idx = raw.indexOf(marker);
+    if (idx >= 0) {
+      raw = raw.slice(idx + marker.length);
+    } else if (raw.startsWith(`${tok}/`)) {
+      raw = raw.slice(tok.length + 1);
+    }
+  }
+  const rel = raw.replace(/^\/+/, '');
+  const segments = rel.split('/').filter(Boolean);
+  if (segments.length === 0 || segments.some((s) => s === '.' || s === '..')) {
+    throw new Error('ERR_INVALID_TELEGRAM_FILE_PATH:traversal');
+  }
+  return segments.join('/');
+}
+
+/**
+ * Encodes each path segment individually so spaces, `#`, `?`, `%`, and Unicode filenames
+ * download cleanly over HTTP without breaking `/` delimiters.
+ */
+export function encodeTelegramFilePath(relPath) {
+  return String(relPath || '')
+    .split('/')
+    .filter(Boolean)
+    .map((seg) => encodeURIComponent(seg))
+    .join('/');
+}
+
 export function createTelegramApi({
   token,
   apiBaseUrl = 'https://api.telegram.org',
@@ -125,7 +163,8 @@ export function createTelegramApi({
       }).catch(() => null),
     getFile: (fileId) => call('getFile', { file_id: String(fileId) }),
     async downloadFile(filePath) {
-      const url = `${base}/file/bot${token}/${String(filePath).replace(/^\/+/, '')}`;
+      const rel = normalizeTelegramFilePath(filePath, token);
+      const url = `${base}/file/bot${token}/${encodeTelegramFilePath(rel)}`;
       const res = await fetchImpl(url);
       if (!res.ok) throw new Error(`telegram_download_failed:${res.status}`);
       return Buffer.from(await res.arrayBuffer());
