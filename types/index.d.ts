@@ -386,3 +386,6 @@ export function verifyW24Control(opts: Record<string, unknown>): {
 
 // SCROLL 2.23 (sec 71) Multi-Channel Policy Lattice & Signed Receipts (`scroll-policy/v1`)
 export * from './policy.d.ts';
+
+// SCROLL 2.25 Operation Employee Contracts (`scroll-app-cartridge/v2`, `scroll-op-router/v1`, `scroll-op-preflight/v1`, `scroll-op-receipt/v1`, `scroll-op-learning/v1`)
+export * from './ops.d.ts';
