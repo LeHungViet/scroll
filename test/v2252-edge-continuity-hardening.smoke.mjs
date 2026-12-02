@@ -1,4 +1,4 @@
-// SCROLL 2.25.2 -- Phase 0 Security Hardening & @agentpro/scroll/edge Verification Suite.
+// SCROLL 2.26.1 -- Phase 0 Security Hardening & @agentpro/scroll/edge Verification Suite (built on v2.26.0 Universal Room Context).
 // Pure ASCII, zero internal names.
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -41,7 +41,7 @@ async function test(name, fn) {
 }
 
 const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'scroll-v2252-'));
-console.log('SCROLL 2.25.2 -- Principal Hardening, L5 Anti-Poisoning, Ledger Lanes & @agentpro/scroll/edge');
+console.log('SCROLL 2.26.1 -- Principal Hardening, L5 Anti-Poisoning, Ledger Lanes & @agentpro/scroll/edge');
 
 await test('1. PrincipalProvider fixes all 6 multi-tenant P0 bugs (tenant keys, workspaceScope, strict humanCount, verifier, OTP DoS, scrubbed errors)', () => {
   const challengeBacking = new Map();
