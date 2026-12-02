@@ -180,17 +180,27 @@ test('3. Deterministic Pre-Flight Linter, SHA-256 bundleHash, L3 Hard-Lock & 5-N
   assert.equal(pOverlap.approvalRequired, true);
   assert.ok(pOverlap.blockers.some((b) => b.rule === 'pf-breaks'));
 
-  // L3 hard-locked action MUST ALWAYS BLOCK even if caller passes L1_draft
+  // L3 hard-locked action MUST ALWAYS BLOCK even if caller passes L1_draft or hyphen alias
   const pL3 = evaluateOpsPreflight({
     cartridge: cart,
-    action: 'lock_payroll',
-    riskLevel: 'L1_draft',
+    action: 'lock-payroll',
+    riskLevel: 'L0_read',
     payload: { workspace_id: 'ws-1', month: '2026-11' },
   });
   assert.equal(pL3.ok, false);
   assert.equal(pL3.hardLocked, true);
   assert.equal(pL3.effectiveRiskLevel, 'L3_locked');
   assert.ok(pL3.blockers.some((b) => b.rule === 'ERR_L3_HARD_LOCKED'));
+
+  // E11 Mutant: attempting to downgrade L2 action via riskLevel='L0_read' MUST still elevate to L2_commit!
+  const pDowngrade = evaluateOpsPreflight({
+    cartridge: cart,
+    action: 'save-shift',
+    riskLevel: 'L0_read',
+    payload: { workspace_id: 'ws-1', breaks: [{ start: '12:00', end: '13:00' }] },
+  });
+  assert.equal(pDowngrade.effectiveRiskLevel, 'L2_commit');
+  assert.equal(pDowngrade.approvalRequired, true);
 });
 
 test('4. 2-Stage Operation Receipt & E11 Tamper-Detection Mutation Check', () => {

@@ -11,6 +11,7 @@ export const OPS_RISK_LEVELS: readonly ('L0_read' | 'L1_draft' | 'L2_commit' | '
 export const OPS_WRITE_MODES: readonly ('read_only' | 'draft_first' | 'approved_commit')[];
 export const OPS_LOGIN_HANDOFF_MODES: readonly ('interactive_embed_5m' | 'companion_session' | 'delegated_oauth')[];
 
+export function canonicalOpsAction(val: unknown): string;
 export function canonicalStableJson(value: unknown): string;
 export function computeOpsBundleHash(payload: unknown): string;
 export function normalizeOpsCartridge(raw?: Record<string, unknown>): Record<string, unknown>;
