@@ -1,4 +1,4 @@
-// SCROLL 2.25 -- Operation Employee Contracts TypeScript Definitions
+// SCROLL 2.25 -- Operation Agent Contracts TypeScript Definitions
 
 export const OPS_CARTRIDGE_SCHEMA: string;
 export const OPS_ROUTER_SCHEMA: string;

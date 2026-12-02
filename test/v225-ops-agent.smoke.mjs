@@ -1,4 +1,4 @@
-// SCROLL 2.25 Smoke + E11 2-Way Mutation Verification for Operation Employee Contracts.
+// SCROLL 2.25 Smoke + E11 2-Way Mutation Verification for Operation Agent Contracts.
 import assert from 'node:assert/strict';
 import {
   OPS_CARTRIDGE_SCHEMA,
@@ -24,7 +24,7 @@ function test(name, fn) {
   console.log(`  PASS: ${name}`);
 }
 
-console.log('SCROLL v2.25 Operation Employee Contracts Smoke + E11 Mutation Suite');
+console.log('SCROLL v2.25 Operation Agent Contracts Smoke + E11 Mutation Suite');
 
 test('1. Cartridge normalization, SSRF baseUrl guard & 0% typo invariant', () => {
   const valid = validateOpsCartridge({
@@ -201,7 +201,7 @@ test('4. 2-Stage Operation Receipt & E11 Tamper-Detection Mutation Check', () =>
     cartridge: cart,
     preflight,
     requestedBy: 'user-abc',
-    operatorAgent: 'ops-employee@1.0.0',
+    operatorAgent: 'ops-agent@1.0.0',
     executionTier: 'mcp',
     stage1Submitted: true,
     stage2Confirmed: 'ACCEPTED',
@@ -260,4 +260,4 @@ test('5. Distill v3 Write-Only Learning Quarantine (3 Hard Locks + E11 Injection
   assert.ok(computeOpsBundleHash({ x: 1 }).startsWith('sha256:'));
 });
 
-console.log(`\nALL ${passed}/${passed} SCROLL v2.25 OPS-EMPLOYEE TESTS PASSED`);
+console.log(`\nALL ${passed}/${passed} SCROLL v2.25 OPS-AGENT TESTS PASSED`);

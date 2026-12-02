@@ -59,6 +59,6 @@ export {
   isAlertCallbackData,
 } from './lib/chat-sdk/alerts-controller.js';
 export * from './lib/skill-eval.js';
-export * from './lib/ops-employee.js';
+export * from './lib/ops-agent.js';
 // Explicit disambiguation for `parseAmount` exported by both `people.js` and `grounding.js`
 export { parseAmount } from './lib/grounding.js';
