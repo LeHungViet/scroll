@@ -389,3 +389,6 @@ export * from './policy.d.ts';
 
 // SCROLL 2.25 Operation Employee Contracts (`scroll-app-cartridge/v2`, `scroll-op-router/v1`, `scroll-op-preflight/v1`, `scroll-op-receipt/v1`, `scroll-op-learning/v1`)
 export * from './ops.d.ts';
+
+// SCROLL 2.26 Universal Room Context v1.1 (`room_event/v1`, `RoomStorePort`, G09 Taint Gate, Multimodal Index, Active-Only Working State)
+export * from './room-context.d.ts';
