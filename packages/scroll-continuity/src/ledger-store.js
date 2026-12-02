@@ -53,8 +53,8 @@ CREATE TABLE IF NOT EXISTS event (
   sender_role TEXT,
   reply_to_id TEXT,
   event_type TEXT NOT NULL DEFAULT 'user_msg',
-  lane TEXT NOT NULL DEFAULT 'owner_private',
-  taint TEXT NOT NULL DEFAULT 'trusted_owner',
+  lane TEXT NOT NULL DEFAULT 'external_guest',
+  taint TEXT NOT NULL DEFAULT 'untrusted_external',
   based_on_seq INTEGER,
   occurred_at TEXT NOT NULL,
   received_at TEXT NOT NULL,
@@ -246,8 +246,8 @@ export function createBiTemporalLedgerStore({
   // Idempotent additive schema upgrade for pre-v2.25 SQLite databases.
   try {
     const cols = new Set(adapter.prepare('PRAGMA table_info(event)').all().map((c) => c.name));
-    if (!cols.has('lane')) adapter.exec("ALTER TABLE event ADD COLUMN lane TEXT NOT NULL DEFAULT 'owner_private'");
-    if (!cols.has('taint')) adapter.exec("ALTER TABLE event ADD COLUMN taint TEXT NOT NULL DEFAULT 'trusted_owner'");
+    if (!cols.has('lane')) adapter.exec("ALTER TABLE event ADD COLUMN lane TEXT NOT NULL DEFAULT 'external_guest'");
+    if (!cols.has('taint')) adapter.exec("ALTER TABLE event ADD COLUMN taint TEXT NOT NULL DEFAULT 'untrusted_external'");
     if (!cols.has('based_on_seq')) adapter.exec('ALTER TABLE event ADD COLUMN based_on_seq INTEGER');
   } catch { /* ignore if adapter does not expose PRAGMA */ }
 
@@ -401,8 +401,8 @@ export function createBiTemporalLedgerStore({
       senderRole: row.sender_role,
       replyToId: row.reply_to_id,
       eventType: row.event_type,
-      lane: row.lane || 'owner_private',
-      taint: row.taint || 'trusted_owner',
+      lane: row.lane || 'external_guest',
+      taint: row.taint || 'untrusted_external',
       basedOnSeq: row.based_on_seq != null ? Number(row.based_on_seq) : null,
       occurredAt: row.occurred_at,
       receivedAt: row.received_at,
@@ -480,8 +480,8 @@ export function createBiTemporalLedgerStore({
         };
       }
       const nextSeq = getHeadSeq(t) + 1;
-      const lane = String(ev.lane || 'owner_private');
-      const taint = String(ev.taint || (lane === 'external_guest' ? 'untrusted_external' : (lane === 'workspace_team' ? 'internal_team' : 'trusted_owner')));
+      const lane = String(ev.lane || 'external_guest');
+      const taint = String(ev.taint || (lane === 'owner_private' ? 'trusted_owner' : (lane === 'workspace_team' ? 'internal_team' : 'untrusted_external')));
       const basedOnSeq = ev.basedOnSeq != null && Number.isFinite(Number(ev.basedOnSeq))
         ? Math.max(0, Math.floor(Number(ev.basedOnSeq)))
         : null;
