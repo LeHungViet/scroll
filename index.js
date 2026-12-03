@@ -64,3 +64,16 @@ export * from './lib/ops-agent.js';
 export * from './lib/room-context.js';
 // Explicit disambiguation for `parseAmount` exported by both `people.js` and `grounding.js`
 export { parseAmount } from './lib/grounding.js';
+export {
+  SCHEDULER_PURE_VERSION,
+  isValidIanaTimeZone,
+  validateTimeZoneRequirement,
+  resolveWallClockOccurrences,
+  resolveOneShotInstant,
+  parseCronExpression,
+  computeNextOccurrence,
+  evaluateMisfireDecision,
+  evaluateScheduleAuthority,
+  SCROLL_SCHEDULER_TOOL_SCHEMAS,
+  runEdgeSchedulerConformance,
+} from './lib/scheduler-pure.js';
