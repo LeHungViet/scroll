@@ -264,5 +264,67 @@ await check('6. Voice regressions fixed: no random email-draft moves in casual c
   assert.ok(!before.volatileTurnBlock.includes('so\u1ea1n s\u1eb5n \u0111\u1ec3 copy g\u1eedi li\u1ec1n'), 'Must not leak email-draft move into casual chat');
 });
 
-console.log(`\nSCROLL v2.30.0 smoke summary: ${passed} passed, ${failed} failed`);
+await check('7. Rapid 2-bubble burst in smart group preserves uninvited_ambient + forward_origin, while explicit mention in bubble 2 upgrades to explicit', async () => {
+  const now = Date.UTC(2026, 11, 3, 12, 52, 0);
+  const eng = createChannelEngine({ now: () => now });
+  const policy = { groupPolicy: 'smart', allowGroups: true, mentionPatterns: ['\\bhelper\\b'] };
+
+  // Case 7a: Uninvited 2-bubble banter/vent burst must stay uninvited_ambient (NEVER flip to explicit!)
+  let flushedA = null;
+  const debA = eng.createDebouncer({ onFlush: (m) => { flushedA = m; }, defaultQuietMs: 30, defaultMaxWaitMs: 120 });
+  const a1 = eng.evaluateIncoming({
+    botKey: 'b1', chatId: '-5232', messageId: '1', senderId: 'u2', senderName: 'Member B', senderUsername: 'memb',
+    text: 'Model moi lai sap ra roi', isGroup: true, hasPendingBurst: false, botUsername: 'helper_bot', botId: '900', policy,
+  });
+  debA.push('kA', { text: 'Model moi lai sap ra roi', triggerKind: a1.triggerKind, triggerReason: a1.reason, roomSocialState: a1.roomSocialState });
+  const a2 = eng.evaluateIncoming({
+    botKey: 'b1', chatId: '-5232', messageId: '2', senderId: 'u2', senderName: 'Member B', senderUsername: 'memb',
+    text: 'Gio lam gi duoc nhi', isGroup: true, hasPendingBurst: true, botUsername: 'helper_bot', botId: '900', policy,
+  });
+  debA.push('kA', { text: 'Gio lam gi duoc nhi', triggerKind: a2.triggerKind, triggerReason: a2.reason, roomSocialState: a2.roomSocialState });
+  await new Promise((r) => setTimeout(r, 80));
+  assert.equal(a1.roomSocialState.mode, 'uninvited_ambient');
+  assert.equal(a2.roomSocialState.mode, 'uninvited_ambient', 'burst_followup without active bot exchange must NEVER become explicit');
+  assert.equal(flushedA.triggerKind, 'active_latch');
+  assert.equal(flushedA.roomSocialState.mode, 'uninvited_ambient', 'Debouncer merge must preserve uninvited_ambient');
+
+  // Case 7b: Forwarded bubble 1 + quick comment bubble 2 must preserve isForwarded & forwardOriginName
+  let flushedB = null;
+  const debB = eng.createDebouncer({ onFlush: (m) => { flushedB = m; }, defaultQuietMs: 30, defaultMaxWaitMs: 120 });
+  const b1 = eng.evaluateIncoming({
+    botKey: 'b1', chatId: '-5019', messageId: '10', senderId: 'u3', senderName: 'Colleague A', senderUsername: 'col_a',
+    text: 'Scope details section 4...', isGroup: true, isForwarded: true, forwardOriginName: 'External Author',
+    hasPendingBurst: false, botUsername: 'helper_bot', botId: '900', policy,
+  });
+  debB.push('kB', { text: 'Scope details section 4...', triggerKind: b1.triggerKind, triggerReason: b1.reason, roomSocialState: b1.roomSocialState, isForwarded: true, forwardOriginName: 'External Author' });
+  const b2 = eng.evaluateIncoming({
+    botKey: 'b1', chatId: '-5019', messageId: '11', senderId: 'u3', senderName: 'Colleague A', senderUsername: 'col_a',
+    text: 'Section 4 right here', isGroup: true, isForwarded: false,
+    hasPendingBurst: true, botUsername: 'helper_bot', botId: '900', policy,
+  });
+  debB.push('kB', { text: 'Section 4 right here', triggerKind: b2.triggerKind, triggerReason: b2.reason, roomSocialState: b2.roomSocialState });
+  await new Promise((r) => setTimeout(r, 80));
+  assert.equal(flushedB.roomSocialState.mode, 'uninvited_ambient');
+  assert.equal(flushedB.roomSocialState.isForwarded, true, 'Forwarded flag from bubble 1 must survive burst merge');
+  assert.equal(flushedB.roomSocialState.forwardOriginName, 'External Author', 'Forward origin from bubble 1 must survive burst merge');
+
+  // Case 7c: Explicit @mention in bubble 2 MUST still upgrade merged burst to explicit/hard!
+  let flushedC = null;
+  const debC = eng.createDebouncer({ onFlush: (m) => { flushedC = m; }, defaultQuietMs: 30, defaultMaxWaitMs: 120 });
+  const c1 = eng.evaluateIncoming({
+    botKey: 'b1', chatId: '-5020', messageId: '20', senderId: 'u4', senderName: 'User D',
+    text: 'Look at this doc', isGroup: true, hasPendingBurst: false, botUsername: 'helper_bot', botId: '900', policy,
+  });
+  debC.push('kC', { text: 'Look at this doc', triggerKind: c1.triggerKind, triggerReason: c1.reason, roomSocialState: c1.roomSocialState });
+  const c2 = eng.evaluateIncoming({
+    botKey: 'b1', chatId: '-5020', messageId: '21', senderId: 'u4', senderName: 'User D',
+    text: '@helper_bot summarize please', isGroup: true, isMentioned: true, hasPendingBurst: true, botUsername: 'helper_bot', botId: '900', policy,
+  });
+  debC.push('kC', { text: '@helper_bot summarize please', triggerKind: c2.triggerKind, triggerReason: c2.reason, roomSocialState: c2.roomSocialState });
+  await new Promise((r) => setTimeout(r, 80));
+  assert.equal(flushedC.triggerKind, 'hard');
+  assert.equal(flushedC.roomSocialState.mode, 'explicit', 'Explicit mention in bubble 2 must upgrade merged burst to explicit');
+});
+
+console.log(`\nSCROLL v2.30.1 smoke summary: ${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);
