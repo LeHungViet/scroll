@@ -53,7 +53,7 @@ test('v2.32 SC1: RFC 8785 canonicalization is strict and order-independent', () 
   assert.equal(computeJcsHash({ a: 1, b: 2 }), computeJcsHash({ b: 2, a: 1 }));
   assert.match(computeJcsHash({}), /^sha256:[0-9a-f]{64}$/);
   // UTF-16 code-unit ordering (U+20AC sorts before a surrogate pair).
-  assert.equal(canonicalizeJcs({ '😀': 1, '€': 2 }), '{"€":2,"😀":1}');
+  assert.equal(canonicalizeJcs({ '\ud83d\ude00': 1, '\u20ac': 2 }), '{"\u20ac":2,"\ud83d\ude00":1}');
   for (const bad of [{ x: NaN }, { x: Infinity }, { x: undefined }, { x: 1n }, { x: new Date(0) }, { x: '\ud800' }, [1, , 3]]) {
     assert.throws(() => canonicalizeJcs(bad), CanonicalJsonError, `must reject ${String(bad?.x ?? bad)}`);
   }

@@ -1,6 +1,12 @@
 # SCROLL Specification
 
-**Version:** 2.5 · **Status:** Stable (runtime built; §28–§50 & §47.2 implemented) · **Date:** 2026-11-21 · **Reference impl:** `@agentpro/scroll` 2.5.0
+**Version:** 2.32 · **Status:** Stable (runtime built; §28–§73 implemented; §72–§73 experimental) · **Date:** 2026-12-05 · **Reference impl:** `@agentpro/scroll` 2.32.0
+
+> **v2.32 (multi-agent chains and one approval):**
+> - **§72 `scroll-approval-proof/v1`:** a signed decision receipt any host verifies with a pure function (caller supplies keys, clock, policy and replay guard); one RFC 8785 + `sha256:` hashing rule; an Ops receipt records "satisfied by external proof" on the same ticket; shared vectors ship in `vectors/`.
+> - **§73 `scroll-task/v1` + `scroll-task-result/v1`:** one envelope, result and six lifecycle messages for hand-offs, persisted on the existing `scroll-remote-job/v1` ledger (no new queue engine); claims never exceed the host-declared capacity.
+> - **§9.2:** a rule-based host engine may be the orchestrator; agents still never assign work to each other.
+> - **§74 neutral names:** capability-based Ops tiers, host-loaded language lists, host-registered schedule target kinds, the product-specific relay channel moved to an integration package; old names are deprecated aliases until 2.33.0. This header now tracks the package version (machine-checked).
 
 > **v2.5 (production chat harness, §47.2 Portable Tool Retriever & 2-package monorepo):**
 > - **Hardened Action Boundary:** `fs.realpathSync.native` + case-insensitive & dotfile deny-list (`USER.md`, `.env`, `.scroll/**`, `.mcp.json`), OS kernel sandboxing (`sandbox-exec` / `bwrap`) with minimal env allowlist for `exec` & MCP subprocesses, AES-256-GCM vault (`${vault:KEY}` fail-closed), DNS/IPv6/CGNAT `100.64.0.0/10` + manual-redirect SSRF & `egress_allow`, provenance-tagged §22 grounding (untrusted `web_fetch` cannot launder claims), buffered streaming on external grounded turns, single-use per-call approval tokens + `canApprove()`, and fail-closed read-only `confirmEffect` probes.
@@ -555,6 +561,7 @@ This spec is versioned with semver. Renderings and validators declare the spec v
 
 | Spec | Reference impl | Adds |
 |---|---|---|
+| 2.32 | 2.32.0 | §72 approval proof, §73 hand-off contract, §9.2 engine orchestrator, §74 neutral names (deprecated aliases until 2.33.0). Backward compatible. Spec version synced with the package from this release on. |
 | 1.9 | 0.14.0 | §38–§41 people in the agent team: person cards, binding by role, person-owned steps, approvals checked against the approver's card, privacy audit. Backward compatible: `pronoun` and `reports_to: user` still validate (warnings); without person cards, approvals behave as in 1.8. |
 | 1.8 | 0.13.0 | §34–§36 skills |
 | 1.7 | 0.12.0 | §31–§33 subject memory |
@@ -562,7 +569,7 @@ This spec is versioned with semver. Renderings and validators declare the spec v
 | 1.5 | 0.9.0 | §24–§27 ledger, planner, try-budget, proof |
 | 1.4 | 0.8.0 | §21–§23 risk tiers, grounding, `LOOP.md` |
 
-*SCROLL Specification v1.9 · reference implementation `@agentpro/scroll` 0.14.0 — Agent Pro. Companion: `README.md`, `AGENTS.md`, `templates/agent/`, `templates/work/LOOP.md`.*
+*SCROLL Specification v2.32 · reference implementation `@agentpro/scroll` 2.32.0 — Agent Pro. Companion: `README.md`, `AGENTS.md`, `templates/agent/`, `templates/work/LOOP.md`.*
 
 ---
 
@@ -1304,6 +1311,23 @@ Lease checks use an unguessable token the host generates at `claim`; only the cl
 
 ### 73.4 No new queue engine
 Task states **are** the `scroll-remote-job/v1` statuses (`accepted · running · succeeded · failed · cancelled · unknown`), and identity follows the remote-job rule: the same `(chainId, taskId)` with the same hash is idempotent, with a different hash is `ERR_TASK_CONFLICT`. `createTaskLedger` persists every transition as one `updateStatus` on the existing ledger and reads it back (§28). A host crash turns `running` into `unknown` (§62b): nothing is assumed done or retried blindly, and only the orchestrator may `recall` or `cancel` it.
+
+---
+
+## §74 — Neutral names in the public core (v2.32.0)
+
+> Reference impl: `lib/ops-agent.js` (`canonicalOpsTier`) · `lib/job-i18n.js` (`defineSupportedLocales`) · `lib/scheduler-pure.js` (`defineScheduleTargetKinds` · `validateScheduleTargetKind`) · `packages/scroll-channel-w24/` · `lib/deprecation.js` · tests `test/v232-neutral-names.smoke.mjs`.
+
+The core names capabilities, never a product or an internal tool. Each 2.31 name below stays accepted as a **deprecated alias until 2.33.0**: inputs that use it behave exactly as before and are answered in the same naming, with one `DeprecationWarning` per process (silence with `SCROLL_NO_DEPRECATION=1` or Node's `--no-deprecation`).
+
+| Area | 2.32 name | Deprecated alias (removed in 2.33.0) |
+|---|---|---|
+| Ops execution tiers | `browser_sandbox`, `computer_use` (codes `ROUTE_BROWSER_SANDBOX`, `ROUTE_BROWSER_SANDBOX_NEEDS_LOGIN_HANDOFF`, `ROUTE_COMPUTER_USE`); router results add `canonicalTier` | the tool-named tiers and their route codes, listed in `OPS_DEPRECATED_TIER_ALIASES` |
+| Job languages | `CORE_UI_LOCALES`, `BUILTIN_SUPPORTED_LOCALES`; a host loads its own list with `defineSupportedLocales(list)` and passes `supportedLocales` to `getLocalePatterns` | the product-prefixed locale constants |
+| Schedule target kinds | core kinds `direct_message`, `session_binding`, `local_agent`; every other kind is registered by the host with `defineScheduleTargetKinds([...])` and checked by `validateScheduleTargetKind(kind, { targetKinds })` | 2.31's product-specific built-in kinds, accepted only when the host passes no registry |
+| Relay channel | the integration package `@agentpro/scroll-channel-w24` | the same exports from `@agentpro/scroll` and `@agentpro/scroll/channels` (wrapped, warn on first call) |
+
+Wire identifiers that other systems already speak (scheduler tool names, webhook and control protocol ids, the continuity delta tag) are unchanged in 2.32; renaming them needs a versioned wire change and is out of scope here.
 
 ---
 

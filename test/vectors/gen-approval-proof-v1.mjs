@@ -109,9 +109,9 @@ export function buildApprovalProofVectors() {
     { ok: false, code: 'ERR_PROOF_ALG_UNSUPPORTED' });
 
   const jcsInputs = [
-    ['key_order_utf16', { b: 1, a: 2, 'é': 3, A: 4, '😀': 5, '€': 6 }],
+    ['key_order_utf16', { b: 1, a: 2, '\u03a9': 3, A: 4, '\ud83d\ude00': 5, '\u20ac': 6 }],
     ['numbers', { int: 1, neg: -0, small: 0.000001, tiny: 1e-7, big: 1e21, frac: 0.1, exp: 123e-20 }],
-    ['escapes', { s: 'line\nbreak "quote" \\ tab\t \u0001  ' }],
+    ['escapes', { s: 'line\nbreak "quote" \\ tab\t \u0001 \u2028' }],
     ['nested', { z: [3, { y: true, x: null }], a: { c: 'C', b: [] } }],
   ];
   const jcs = jcsInputs.map(([name, input]) => ({ name, input, canonical: canonicalizeJcs(input), hash: computeJcsHash(input) }));

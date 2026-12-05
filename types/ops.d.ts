@@ -6,7 +6,7 @@ export const OPS_PREFLIGHT_SCHEMA: string;
 export const OPS_RECEIPT_SCHEMA: string;
 export const OPS_LEARNING_SCHEMA: string;
 
-export const OPS_EXECUTION_TIERS: readonly ('mcp' | 'api_bridge' | 'dragon_docker' | 'river_cua_vm')[];
+export const OPS_EXECUTION_TIERS: readonly ('mcp' | 'api_bridge' | 'browser_sandbox' | 'computer_use')[];
 export const OPS_RISK_LEVELS: readonly ('L0_read' | 'L1_draft' | 'L2_commit' | 'L3_locked')[];
 export const OPS_WRITE_MODES: readonly ('read_only' | 'draft_first' | 'approved_commit')[];
 export const OPS_LOGIN_HANDOFF_MODES: readonly ('interactive_embed_5m' | 'companion_session' | 'delegated_oauth')[];
@@ -79,3 +79,9 @@ export function satisfyOpsApprovalWithProof(opts: {
   receipt: Record<string, unknown> | null;
   verification?: import('./approval-proof.d.ts').ApprovalProofVerification;
 };
+
+// SCROLL 2.32 -- capability-based tier names; tool-specific names are deprecated aliases until 2.33.
+/** @deprecated use `browser_sandbox` / `computer_use`; removed in 2.33.0 */
+export const OPS_DEPRECATED_TIER_ALIASES: Readonly<{ dragon_docker: 'browser_sandbox'; river_cua_vm: 'computer_use' }>;
+export const OPS_SANDBOX_ENGINES: readonly ('browser_sandbox' | 'computer_use' | 'companion')[];
+export function canonicalOpsTier(name: unknown): '' | 'mcp' | 'api_bridge' | 'browser_sandbox' | 'computer_use';
