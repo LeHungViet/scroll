@@ -3,6 +3,36 @@
 All notable changes to `@agentpro/scroll` and its workspace packages. Versions move in lockstep.
 Releases before 2.32.0 are described in their commit messages and in `SPEC.md`.
 
+## 2.32.1 — 2026-12-05
+
+A multi-round chat turn now reports the model and the cost of every round. Backward compatible.
+
+### Fixed
+- **Turn usage lost each round's model and cost (SPEC §45.1).** The chat session summed only token
+  counts across tool rounds and dropped the `model` and `usdMicros` each provider call returned.
+  A host that prices the turn from `usage` therefore priced every round at the requested model:
+  a round served by a fallback model ten times the price was booked ten times too low.
+- **Budget governor priced fallback rounds at the requested model.** Each round is now recorded
+  with the model that served it, so `pricingByModel` applies the fallback model's rate.
+
+### Added
+- `usage.rounds`: one row per metered provider call, in call order —
+  `{ round, kind, model, uncachedInputTokens, cachedInputTokens, outputTokens, providerTotalTokens, usdMicros? }`.
+  `kind` is `loop`, `synthesis` or `review`; `model` is the served model (`usage.model`, else the
+  result's `model`), else the requested model; `usdMicros` only when the provider reported a finite
+  cost ≥ 0.
+- `usage.usdMicros`: the sum of the rows' costs, present only when every row reported one (a partial
+  sum would under-bill; callers then price each row by its own model).
+- `usage.model`: present only when every row was served by the same model.
+- Types: `TurnUsageMetrics`, `TurnRoundUsage`; `UsageMetrics` gains optional `model` and `usdMicros`.
+
+### Unchanged
+- The four token totals keep their meaning and equal the sums over `rounds`; the result's top-level
+  `model` is unchanged; `ScrollAgentHost.handleTurn` passes `usage` through as before.
+- Calls outside the tool loop, the final synthesis and the group self-review (`spawn_worker`
+  sub-calls, the grounding self-heal rewrite, the Response Economy and PlainSpeak rewrites) are still
+  not in `usage`.
+
 ## 2.32.0 — 2026-12-05
 
 Multi-agent chains led by one orchestrator, and one human approval that every host can accept.

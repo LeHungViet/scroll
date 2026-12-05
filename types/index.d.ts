@@ -5,6 +5,36 @@ export interface UsageMetrics {
   cachedInputTokens: number;
   outputTokens: number;
   providerTotalTokens: number;
+  /** Model that served the call, when the provider reports it (SPEC §45.1). */
+  model?: string;
+  /** Exact cost in micro-USD (1 USD = 1,000,000), when the provider reports it (SPEC §45.1). */
+  usdMicros?: number;
+}
+
+/** One metered provider call inside a chat turn (SPEC §45.1, 2.32.1). */
+export interface TurnRoundUsage {
+  /** 0-based order of the call in the turn; equals `toolTraces[].round` for `loop` rows. */
+  round: number;
+  /** `loop` = a tool-loop round · `synthesis` = forced tool-free final answer · `review` = group self-review. */
+  kind: 'loop' | 'synthesis' | 'review';
+  /** Served model (`usage.model`, else the result's `model`), else the requested model. */
+  model: string | null;
+  uncachedInputTokens: number;
+  cachedInputTokens: number;
+  outputTokens: number;
+  providerTotalTokens: number;
+  /** Present only when the provider reported a finite, non-negative cost for this call. */
+  usdMicros?: number;
+}
+
+/** Turn usage: token totals over all rows, plus the per-row breakdown (SPEC §45.1). */
+export interface TurnUsageMetrics extends UsageMetrics {
+  /** Always set by the 2.32.1+ runtime; optional here so older mocks still type-check. */
+  rounds?: TurnRoundUsage[];
+  /** Sum of `rounds[].usdMicros`; present only when every row reported a cost. */
+  usdMicros?: number;
+  /** Present only when every row was served by the same model. */
+  model?: string;
 }
 
 export interface ToolCall {
@@ -49,7 +79,7 @@ export interface ChatTurnResult {
   aiDisclosure: { checked: boolean; ok: boolean };
   turnClassification: Record<string, unknown>;
   knowledgeHits: unknown[];
-  usage: UsageMetrics;
+  usage: TurnUsageMetrics;
   durationMs: number;
   model?: string;
   responseId?: string | null;
