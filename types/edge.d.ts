@@ -441,3 +441,14 @@ export function computeDurableJobMetrics(opts?: {
 
 // SCROLL 2.32 -- canonical JSON + scroll-approval-proof/v1 pure verifier (sec 72)
 export * from './approval-proof.d.ts';
+
+// SCROLL 2.32 -- pure scroll-task/v1 hand-off protocol (sec 73)
+export {
+  TASK_SCHEMA, TASK_RESULT_SCHEMA, TASK_LEDGER_SCHEMA, TASK_MESSAGE_TYPES, TASK_VERDICTS, TASK_RISK_TIERS,
+  TASK_BLOCKED_DISPOSITIONS, TASK_STATES, TASK_TERMINAL_STATES, TASK_ORCHESTRATOR_KINDS, TASK_RELEASE_REASONS,
+  TASK_INPUT_TRUST, TASK_DEFAULT_MAX_HOPS, TASK_HARD_MAX_HOPS, TASK_DEFAULT_LEASE_MS, TASK_MIN_LEASE_MS,
+  TASK_MAX_LEASE_MS, TASK_DEFAULT_PRIORITY, TASK_ENVELOPE_FIELDS, TASK_CONTRACT_FIELDS, TASK_INPUT_FIELDS,
+  TASK_BUDGET_FIELDS, TASK_RESULT_FIELDS, isRiskWithin, computeTaskHash, validateTaskEnvelope, validateTaskResult,
+  evaluateTaskResultGate, validateTaskMessage, applyTaskMessage,
+} from './tasks.d.ts';
+export type { TaskEnvelope, TaskResult, TaskMessage, TaskLifecycleState, TaskTransition } from './tasks.d.ts';

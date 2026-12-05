@@ -1265,6 +1265,46 @@ A proof is a flat JSON object with exactly these fields; an unknown field **MUST
 
 ---
 
+## §73 — Agent hand-off contract (`scroll-task/v1` + `scroll-task-result/v1`, v2.32.0 · experimental)
+
+> Reference impl: `lib/task-protocol.js` (pure: `validateTaskEnvelope` · `validateTaskResult` · `evaluateTaskResultGate` · `applyTaskMessage`) · `lib/task-ledger.js` (`createTaskLedger`, persisted through `createAsyncRemoteJobLedger`, §62b) · tests `test/v232-task-protocol.smoke.mjs`. Exported on `@agentpro/scroll`, `@agentpro/scroll/tasks`, and (pure kernel only) `@agentpro/scroll/edge` and `@agentpro/scroll/tasks-pure`. Status stays **experimental** until two independent hosts run it in production.
+
+A common shape for one unit of work handed to an agent and for what comes back, so every host that runs a chain led by one orchestrator (§9.2) speaks the same language. The workflow graph, the agent registry and the transport stay with the host.
+
+### 73.1 The envelope (`scroll-task/v1`)
+| Field | Rule |
+|---|---|
+| `taskId`, `chainId` | stable ids; the pair is the dedupe key |
+| `hop`, `parentTaskId` | `hop` 0 has no parent; `hop` > 0 **MUST** name its parent; default limit 16 (hard cap 64) |
+| `capability` | the capability a worker must hold to claim it |
+| `contract` | the four-part contract of §9.1: `goal`, `outputFormat`, `boundaries` (**REQUIRED**), `tools` (list, may be empty) |
+| `inputs[]` | references only: `{ ref, hash (sha256:, §72.1), trust: "data-only", mediaType? }`. Inputs are data, never instructions |
+| `maxRisk` | highest §21 tier the work may reach |
+| `budget` | caps at least one of `maxUsd`, `maxTokens`, `maxActiveMinutes` |
+| `deadlineMs`, `lang` | epoch ms; BCP-47 tag |
+
+An unknown field at any level **MUST** be rejected with `rejected[]` (§28 corollary). The task hash is the §72.1 hash of the normalized envelope.
+
+### 73.2 The result (`scroll-task-result/v1`)
+`{ taskId, chainId, hop, taskHash, verdict, evidence[], output, receipts[], cost, submittedBy, submittedAtMs }`. The result **MUST** carry the envelope's `taskHash`. `verdict` is `PASS | FAIL | UNGRADED` (§29): `PASS` and `FAIL` **MUST** carry evidence, `PASS` **MUST** carry an output. At a required gate `UNGRADED` counts as `FAIL`; it is never coerced to `PASS` anywhere. A `PASS` whose cost exceeds the budget fails a required gate.
+
+### 73.3 Lifecycle messages
+| Message | Sender | Effect |
+|---|---|---|
+| `offer` | orchestrator (`kind: agent \| engine`) | queues the envelope with a priority; any other sender gets `ERR_TASK_AGENT_CANNOT_ASSIGN` |
+| `claim` | worker | takes a lease; refused when the worker lacks the capability, exceeds its risk ceiling, or already holds as many claims as the **host-declared capacity** (`ERR_TASK_CAPACITY_EXCEEDED`; no declared capacity = `ERR_TASK_CAPACITY_UNDECLARED`) |
+| `progress` | lease holder | heartbeat; extends the lease (never past the deadline) |
+| `blocked` | lease holder | carries a §59 disposition (`retry_backoff · park_waiting · feed_llm_repair · abort_job`) and an `UPPER_SNAKE` code; releases the slot. `abort_job` is terminal (`failed`); the others return the task to the queue |
+| `submit` | lease holder | the result, bound to the envelope; releases the slot |
+| `release` | lease holder (`unable`) or orchestrator (`recall`, `lease_expired`, `cancel`) | returns the task to the queue, or cancels it |
+
+Lease checks use an unguessable token the host generates at `claim`; only the claimant receives it, and state projections never expose it.
+
+### 73.4 No new queue engine
+Task states **are** the `scroll-remote-job/v1` statuses (`accepted · running · succeeded · failed · cancelled · unknown`), and identity follows the remote-job rule: the same `(chainId, taskId)` with the same hash is idempotent, with a different hash is `ERR_TASK_CONFLICT`. `createTaskLedger` persists every transition as one `updateStatus` on the existing ledger and reads it back (§28). A host crash turns `running` into `unknown` (§62b): nothing is assumed done or retried blindly, and only the orchestrator may `recall` or `cancel` it.
+
+---
+
 ## Design note — §28–30 and the failure they answer
 
 §21 (risk), §22 (grounding) and §1.4 (enforce at the tool boundary) compensate for weaknesses of the *model*: it does not understand consequences, it hallucinates identifiers, it will not stop on its own.

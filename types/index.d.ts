@@ -395,3 +395,6 @@ export * from './room-context.d.ts';
 
 // SCROLL 2.32 -- canonical JSON + scroll-approval-proof/v1 (sec 72)
 export * from './approval-proof.d.ts';
+
+// SCROLL 2.32 -- scroll-task/v1 hand-off protocol + remote-job-backed lifecycle (sec 73)
+export * from './tasks.d.ts';
