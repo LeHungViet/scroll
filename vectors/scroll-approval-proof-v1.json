@@ -1,0 +1,871 @@
+{
+  "schema": "scroll-approval-proof/v1+vectors",
+  "note": "Public TEST keys only. Every SCROLL host must reproduce each expected code exactly.",
+  "hashRule": "sha256: + lowercase hex of SHA-256 over the RFC 8785 canonical UTF-8 bytes",
+  "signingRule": "Ed25519 over UTF-8 bytes of the signingPrefix followed by RFC 8785 JSON of the proof without \"sig\"; sig is base64url without padding",
+  "signingPrefix": "scroll-approval-proof/v1\n",
+  "keys": [
+    {
+      "name": "issuer",
+      "seed": "swclC7jLBYmJmsqYXapR_f5cuPtaitYuxcPZX5WV-f4",
+      "publicKeyX": "bCP7bs466cmTjUNQNI1QpMECuSykD1EObGJiEaucEls"
+    },
+    {
+      "name": "rogue",
+      "seed": "uwGZnA6AvLCW81RL-4qWBD39cKfzonQjTfJo0hxa8pQ",
+      "publicKeyX": "sbjJaphowyF87GYV5xqmgdeoAH-QXfhn0GmkbF2GVd0"
+    }
+  ],
+  "defaults": {
+    "nowMs": 1780000000000,
+    "trustedKeys": [
+      {
+        "kid": "key-2026-01",
+        "issuer": "approvals.example",
+        "key": "issuer"
+      }
+    ],
+    "seenProofIds": [],
+    "policy": {
+      "audience": "ops.example",
+      "minLevels": 2,
+      "acceptedPolicyVersions": [
+        "policy-2",
+        "policy-3"
+      ],
+      "clockSkewMs": 60000
+    },
+    "expect": {
+      "tenantId": "tenant-a",
+      "action": "publish_price_list",
+      "contentHash": "sha256:13314b50c446fe85066ed4bc1abda996f4b9ef75c6d3afe316785cbefd5d123f",
+      "commandHash": "sha256:53bb062e93aab4fcad7bf24e62c259ac9369b561c2251c465cc15c0bd74efa74",
+      "operationId": "op-5501",
+      "recordVersion": "7"
+    }
+  },
+  "reference": {
+    "ticketContent": {
+      "ticketId": "TK-1001",
+      "action": "publish_price_list",
+      "payload": {
+        "list": "spring",
+        "items": 42
+      }
+    },
+    "command": {
+      "tool": "update_record",
+      "args": {
+        "recordId": "rec-77",
+        "field": "status",
+        "value": "published"
+      }
+    },
+    "validSigningInput": "scroll-approval-proof/v1\n{\"action\":\"publish_price_list\",\"alg\":\"Ed25519\",\"audience\":[\"ops.example\",\"relay.example\"],\"commandHash\":\"sha256:53bb062e93aab4fcad7bf24e62c259ac9369b561c2251c465cc15c0bd74efa74\",\"contentHash\":\"sha256:13314b50c446fe85066ed4bc1abda996f4b9ef75c6d3afe316785cbefd5d123f\",\"expiresAtMs\":1780082800000,\"issuedAtMs\":1779996400000,\"issuer\":\"approvals.example\",\"kid\":\"key-2026-01\",\"levels\":[{\"approverId\":\"person-m1\",\"decidedAtMs\":1779992800000,\"level\":1,\"role\":\"manager\"},{\"approverId\":\"person-o1\",\"decidedAtMs\":1779996400000,\"level\":2,\"role\":\"owner\"}],\"operationId\":\"op-5501\",\"policyVersion\":\"policy-3\",\"proofId\":\"apf-0001\",\"recordVersion\":\"7\",\"tenantId\":\"tenant-a\",\"v\":\"scroll-approval-proof/v1\"}"
+  },
+  "jcs": [
+    {
+      "name": "key_order_utf16",
+      "input": {
+        "b": 1,
+        "a": 2,
+        "Ω": 3,
+        "A": 4,
+        "😀": 5,
+        "€": 6
+      },
+      "canonical": "{\"A\":4,\"a\":2,\"b\":1,\"Ω\":3,\"€\":6,\"😀\":5}",
+      "hash": "sha256:838d5ecc9932754f325ee3d2a19cba835c2f8442d1c5a96474d3e9daaeaf5080"
+    },
+    {
+      "name": "numbers",
+      "input": {
+        "int": 1,
+        "neg": 0,
+        "small": 0.000001,
+        "tiny": 1e-7,
+        "big": 1e+21,
+        "frac": 0.1,
+        "exp": 1.23e-18
+      },
+      "canonical": "{\"big\":1e+21,\"exp\":1.23e-18,\"frac\":0.1,\"int\":1,\"neg\":0,\"small\":0.000001,\"tiny\":1e-7}",
+      "hash": "sha256:528e194cdda6e77efa1ecb1023e4755d16d1a2a4785614104119d6b0468d1b75"
+    },
+    {
+      "name": "escapes",
+      "input": {
+        "s": "line\nbreak \"quote\" \\ tab\t \u0001  "
+      },
+      "canonical": "{\"s\":\"line\\nbreak \\\"quote\\\" \\\\ tab\\t \\u0001  \"}",
+      "hash": "sha256:6223a3f2227c8ee9f6e4997d9bf2fdeffb7dfc6ce7830415dd123e91520cfb44"
+    },
+    {
+      "name": "nested",
+      "input": {
+        "z": [
+          3,
+          {
+            "y": true,
+            "x": null
+          }
+        ],
+        "a": {
+          "c": "C",
+          "b": []
+        }
+      },
+      "canonical": "{\"a\":{\"b\":[],\"c\":\"C\"},\"z\":[3,{\"x\":null,\"y\":true}]}",
+      "hash": "sha256:e9eefa8c2447b53d288965bcfa45fc1ca9e187fe9241be43594e36d041940ebf"
+    }
+  ],
+  "cases": [
+    {
+      "name": "valid_two_levels",
+      "description": "Authentic, in scope, in time, bound to the ticket.",
+      "proof": {
+        "kid": "key-2026-01",
+        "issuer": "approvals.example",
+        "proofId": "apf-0001",
+        "tenantId": "tenant-a",
+        "action": "publish_price_list",
+        "operationId": "op-5501",
+        "recordVersion": "7",
+        "policyVersion": "policy-3",
+        "contentHash": "sha256:13314b50c446fe85066ed4bc1abda996f4b9ef75c6d3afe316785cbefd5d123f",
+        "commandHash": "sha256:53bb062e93aab4fcad7bf24e62c259ac9369b561c2251c465cc15c0bd74efa74",
+        "levels": [
+          {
+            "level": 1,
+            "role": "manager",
+            "approverId": "person-m1",
+            "decidedAtMs": 1779992800000
+          },
+          {
+            "level": 2,
+            "role": "owner",
+            "approverId": "person-o1",
+            "decidedAtMs": 1779996400000
+          }
+        ],
+        "audience": [
+          "ops.example",
+          "relay.example"
+        ],
+        "issuedAtMs": 1779996400000,
+        "expiresAtMs": 1780082800000,
+        "v": "scroll-approval-proof/v1",
+        "alg": "Ed25519",
+        "sig": "GJKXoj0I7DYUAYI_Qs54qFeEPcrmWXSkkXNX5qTl0eXWPFsGkkwyijVPMzx6uTLWTCjcUlC_RkGH04x06rG5Ag"
+      },
+      "expected": {
+        "ok": true,
+        "code": "PROOF_VALID"
+      }
+    },
+    {
+      "name": "expired",
+      "description": "Signed correctly but the relying party clock is past expiresAtMs.",
+      "proof": {
+        "kid": "key-2026-01",
+        "issuer": "approvals.example",
+        "proofId": "apf-0002",
+        "tenantId": "tenant-a",
+        "action": "publish_price_list",
+        "operationId": "op-5501",
+        "recordVersion": "7",
+        "policyVersion": "policy-3",
+        "contentHash": "sha256:13314b50c446fe85066ed4bc1abda996f4b9ef75c6d3afe316785cbefd5d123f",
+        "commandHash": "sha256:53bb062e93aab4fcad7bf24e62c259ac9369b561c2251c465cc15c0bd74efa74",
+        "levels": [
+          {
+            "level": 1,
+            "role": "manager",
+            "approverId": "person-m1",
+            "decidedAtMs": 1779992800000
+          },
+          {
+            "level": 2,
+            "role": "owner",
+            "approverId": "person-o1",
+            "decidedAtMs": 1779996400000
+          }
+        ],
+        "audience": [
+          "ops.example",
+          "relay.example"
+        ],
+        "issuedAtMs": 1779892000000,
+        "expiresAtMs": 1779978400000,
+        "v": "scroll-approval-proof/v1",
+        "alg": "Ed25519",
+        "sig": "cJB_z92lv7oa7YRQRaanKHakktYuFV2Vwm5uHgO3vi-ND_oC8On3tNdh6r1bEcuI4ro9JVNEUxDWfC9FQwX2AA"
+      },
+      "expected": {
+        "ok": false,
+        "code": "ERR_PROOF_EXPIRED"
+      }
+    },
+    {
+      "name": "swapped_payload",
+      "description": "contentHash replaced after signing; the signature no longer matches.",
+      "proof": {
+        "kid": "key-2026-01",
+        "issuer": "approvals.example",
+        "proofId": "apf-0001",
+        "tenantId": "tenant-a",
+        "action": "publish_price_list",
+        "operationId": "op-5501",
+        "recordVersion": "7",
+        "policyVersion": "policy-3",
+        "contentHash": "sha256:df103e26ffa6f6178e882b9c57541ed0c24c40cda04eced09abc196930ffcb75",
+        "commandHash": "sha256:53bb062e93aab4fcad7bf24e62c259ac9369b561c2251c465cc15c0bd74efa74",
+        "levels": [
+          {
+            "level": 1,
+            "role": "manager",
+            "approverId": "person-m1",
+            "decidedAtMs": 1779992800000
+          },
+          {
+            "level": 2,
+            "role": "owner",
+            "approverId": "person-o1",
+            "decidedAtMs": 1779996400000
+          }
+        ],
+        "audience": [
+          "ops.example",
+          "relay.example"
+        ],
+        "issuedAtMs": 1779996400000,
+        "expiresAtMs": 1780082800000,
+        "v": "scroll-approval-proof/v1",
+        "alg": "Ed25519",
+        "sig": "GJKXoj0I7DYUAYI_Qs54qFeEPcrmWXSkkXNX5qTl0eXWPFsGkkwyijVPMzx6uTLWTCjcUlC_RkGH04x06rG5Ag"
+      },
+      "expected": {
+        "ok": false,
+        "code": "ERR_PROOF_SIGNATURE_INVALID"
+      }
+    },
+    {
+      "name": "swapped_payload_resigned",
+      "description": "A genuine proof for different content presented for this ticket.",
+      "proof": {
+        "kid": "key-2026-01",
+        "issuer": "approvals.example",
+        "proofId": "apf-0003",
+        "tenantId": "tenant-a",
+        "action": "publish_price_list",
+        "operationId": "op-5501",
+        "recordVersion": "7",
+        "policyVersion": "policy-3",
+        "contentHash": "sha256:cfddee833388868340c5f492990d08e60c26276d575e87ba3f2cef491e402b4f",
+        "commandHash": "sha256:53bb062e93aab4fcad7bf24e62c259ac9369b561c2251c465cc15c0bd74efa74",
+        "levels": [
+          {
+            "level": 1,
+            "role": "manager",
+            "approverId": "person-m1",
+            "decidedAtMs": 1779992800000
+          },
+          {
+            "level": 2,
+            "role": "owner",
+            "approverId": "person-o1",
+            "decidedAtMs": 1779996400000
+          }
+        ],
+        "audience": [
+          "ops.example",
+          "relay.example"
+        ],
+        "issuedAtMs": 1779996400000,
+        "expiresAtMs": 1780082800000,
+        "v": "scroll-approval-proof/v1",
+        "alg": "Ed25519",
+        "sig": "-Yp-pdQmLG3BemtoKvOWh5rCsVLpYGhFjwKfsilZn3XBoM90g39wHxK7crqPCxxKLJ8psQFdkUGI6bWNhDbECw"
+      },
+      "expected": {
+        "ok": false,
+        "code": "ERR_PROOF_CONTENT_HASH_MISMATCH"
+      }
+    },
+    {
+      "name": "swapped_command",
+      "description": "A genuine proof whose command differs from the command about to run.",
+      "proof": {
+        "kid": "key-2026-01",
+        "issuer": "approvals.example",
+        "proofId": "apf-0004",
+        "tenantId": "tenant-a",
+        "action": "publish_price_list",
+        "operationId": "op-5501",
+        "recordVersion": "7",
+        "policyVersion": "policy-3",
+        "contentHash": "sha256:13314b50c446fe85066ed4bc1abda996f4b9ef75c6d3afe316785cbefd5d123f",
+        "commandHash": "sha256:3899e19b27736e340d9a32ef98fffacd0c79f67c20c1a10c031207a28f85828b",
+        "levels": [
+          {
+            "level": 1,
+            "role": "manager",
+            "approverId": "person-m1",
+            "decidedAtMs": 1779992800000
+          },
+          {
+            "level": 2,
+            "role": "owner",
+            "approverId": "person-o1",
+            "decidedAtMs": 1779996400000
+          }
+        ],
+        "audience": [
+          "ops.example",
+          "relay.example"
+        ],
+        "issuedAtMs": 1779996400000,
+        "expiresAtMs": 1780082800000,
+        "v": "scroll-approval-proof/v1",
+        "alg": "Ed25519",
+        "sig": "o11FP0rDLkgB3HbFiQQzV8xWaaX_7YYvOPNhay4RrU-aZ6XQtZbs6QhCxHu77yd-PG2NuAK4qXysWW2k20Y6DQ"
+      },
+      "expected": {
+        "ok": false,
+        "code": "ERR_PROOF_COMMAND_HASH_MISMATCH"
+      }
+    },
+    {
+      "name": "replay",
+      "description": "The relying party already consumed this proofId.",
+      "proof": {
+        "kid": "key-2026-01",
+        "issuer": "approvals.example",
+        "proofId": "apf-0001",
+        "tenantId": "tenant-a",
+        "action": "publish_price_list",
+        "operationId": "op-5501",
+        "recordVersion": "7",
+        "policyVersion": "policy-3",
+        "contentHash": "sha256:13314b50c446fe85066ed4bc1abda996f4b9ef75c6d3afe316785cbefd5d123f",
+        "commandHash": "sha256:53bb062e93aab4fcad7bf24e62c259ac9369b561c2251c465cc15c0bd74efa74",
+        "levels": [
+          {
+            "level": 1,
+            "role": "manager",
+            "approverId": "person-m1",
+            "decidedAtMs": 1779992800000
+          },
+          {
+            "level": 2,
+            "role": "owner",
+            "approverId": "person-o1",
+            "decidedAtMs": 1779996400000
+          }
+        ],
+        "audience": [
+          "ops.example",
+          "relay.example"
+        ],
+        "issuedAtMs": 1779996400000,
+        "expiresAtMs": 1780082800000,
+        "v": "scroll-approval-proof/v1",
+        "alg": "Ed25519",
+        "sig": "GJKXoj0I7DYUAYI_Qs54qFeEPcrmWXSkkXNX5qTl0eXWPFsGkkwyijVPMzx6uTLWTCjcUlC_RkGH04x06rG5Ag"
+      },
+      "context": {
+        "seenProofIds": [
+          "apf-0001"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "code": "ERR_PROOF_REPLAYED"
+      }
+    },
+    {
+      "name": "l3_locked",
+      "description": "The action is hard-locked at the relying party; no external proof can satisfy it.",
+      "proof": {
+        "kid": "key-2026-01",
+        "issuer": "approvals.example",
+        "proofId": "apf-0001",
+        "tenantId": "tenant-a",
+        "action": "publish_price_list",
+        "operationId": "op-5501",
+        "recordVersion": "7",
+        "policyVersion": "policy-3",
+        "contentHash": "sha256:13314b50c446fe85066ed4bc1abda996f4b9ef75c6d3afe316785cbefd5d123f",
+        "commandHash": "sha256:53bb062e93aab4fcad7bf24e62c259ac9369b561c2251c465cc15c0bd74efa74",
+        "levels": [
+          {
+            "level": 1,
+            "role": "manager",
+            "approverId": "person-m1",
+            "decidedAtMs": 1779992800000
+          },
+          {
+            "level": 2,
+            "role": "owner",
+            "approverId": "person-o1",
+            "decidedAtMs": 1779996400000
+          }
+        ],
+        "audience": [
+          "ops.example",
+          "relay.example"
+        ],
+        "issuedAtMs": 1779996400000,
+        "expiresAtMs": 1780082800000,
+        "v": "scroll-approval-proof/v1",
+        "alg": "Ed25519",
+        "sig": "GJKXoj0I7DYUAYI_Qs54qFeEPcrmWXSkkXNX5qTl0eXWPFsGkkwyijVPMzx6uTLWTCjcUlC_RkGH04x06rG5Ag"
+      },
+      "context": {
+        "policy": {
+          "hardLockedActions": [
+            "publish_price_list"
+          ]
+        }
+      },
+      "expected": {
+        "ok": false,
+        "code": "ERR_PROOF_L3_LOCKED"
+      }
+    },
+    {
+      "name": "untrusted_signer_same_kid",
+      "description": "Signed by a different key that claims the trusted kid.",
+      "proof": {
+        "kid": "key-2026-01",
+        "issuer": "approvals.example",
+        "proofId": "apf-0005",
+        "tenantId": "tenant-a",
+        "action": "publish_price_list",
+        "operationId": "op-5501",
+        "recordVersion": "7",
+        "policyVersion": "policy-3",
+        "contentHash": "sha256:13314b50c446fe85066ed4bc1abda996f4b9ef75c6d3afe316785cbefd5d123f",
+        "commandHash": "sha256:53bb062e93aab4fcad7bf24e62c259ac9369b561c2251c465cc15c0bd74efa74",
+        "levels": [
+          {
+            "level": 1,
+            "role": "manager",
+            "approverId": "person-m1",
+            "decidedAtMs": 1779992800000
+          },
+          {
+            "level": 2,
+            "role": "owner",
+            "approverId": "person-o1",
+            "decidedAtMs": 1779996400000
+          }
+        ],
+        "audience": [
+          "ops.example",
+          "relay.example"
+        ],
+        "issuedAtMs": 1779996400000,
+        "expiresAtMs": 1780082800000,
+        "v": "scroll-approval-proof/v1",
+        "alg": "Ed25519",
+        "sig": "58vsZkaFigioTTupp_FsrgnojkTLUldmGPBFyVlWYRjM8_2lrKDu0rf0HmKUzD0qlBVP3OeqJ6yCBQW6pXU8Ag"
+      },
+      "expected": {
+        "ok": false,
+        "code": "ERR_PROOF_SIGNATURE_INVALID"
+      }
+    },
+    {
+      "name": "unknown_kid",
+      "description": "No trusted key for this kid.",
+      "proof": {
+        "kid": "key-unknown",
+        "issuer": "approvals.example",
+        "proofId": "apf-0006",
+        "tenantId": "tenant-a",
+        "action": "publish_price_list",
+        "operationId": "op-5501",
+        "recordVersion": "7",
+        "policyVersion": "policy-3",
+        "contentHash": "sha256:13314b50c446fe85066ed4bc1abda996f4b9ef75c6d3afe316785cbefd5d123f",
+        "commandHash": "sha256:53bb062e93aab4fcad7bf24e62c259ac9369b561c2251c465cc15c0bd74efa74",
+        "levels": [
+          {
+            "level": 1,
+            "role": "manager",
+            "approverId": "person-m1",
+            "decidedAtMs": 1779992800000
+          },
+          {
+            "level": 2,
+            "role": "owner",
+            "approverId": "person-o1",
+            "decidedAtMs": 1779996400000
+          }
+        ],
+        "audience": [
+          "ops.example",
+          "relay.example"
+        ],
+        "issuedAtMs": 1779996400000,
+        "expiresAtMs": 1780082800000,
+        "v": "scroll-approval-proof/v1",
+        "alg": "Ed25519",
+        "sig": "zFmVH6PFPzGiGJiG9qnCRmwic07Hmem6ERM19fL1J7VjHdP8L8m2cWIGg6YCQtn9moQxL_ThN0xm3k4CdHxqCA"
+      },
+      "expected": {
+        "ok": false,
+        "code": "ERR_PROOF_KEY_UNTRUSTED"
+      }
+    },
+    {
+      "name": "wrong_audience",
+      "description": "The relying party is not in the audience list.",
+      "proof": {
+        "kid": "key-2026-01",
+        "issuer": "approvals.example",
+        "proofId": "apf-0001",
+        "tenantId": "tenant-a",
+        "action": "publish_price_list",
+        "operationId": "op-5501",
+        "recordVersion": "7",
+        "policyVersion": "policy-3",
+        "contentHash": "sha256:13314b50c446fe85066ed4bc1abda996f4b9ef75c6d3afe316785cbefd5d123f",
+        "commandHash": "sha256:53bb062e93aab4fcad7bf24e62c259ac9369b561c2251c465cc15c0bd74efa74",
+        "levels": [
+          {
+            "level": 1,
+            "role": "manager",
+            "approverId": "person-m1",
+            "decidedAtMs": 1779992800000
+          },
+          {
+            "level": 2,
+            "role": "owner",
+            "approverId": "person-o1",
+            "decidedAtMs": 1779996400000
+          }
+        ],
+        "audience": [
+          "ops.example",
+          "relay.example"
+        ],
+        "issuedAtMs": 1779996400000,
+        "expiresAtMs": 1780082800000,
+        "v": "scroll-approval-proof/v1",
+        "alg": "Ed25519",
+        "sig": "GJKXoj0I7DYUAYI_Qs54qFeEPcrmWXSkkXNX5qTl0eXWPFsGkkwyijVPMzx6uTLWTCjcUlC_RkGH04x06rG5Ag"
+      },
+      "context": {
+        "policy": {
+          "audience": "other.example"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "code": "ERR_PROOF_AUDIENCE_MISMATCH"
+      }
+    },
+    {
+      "name": "wrong_tenant",
+      "description": "Proof issued for another tenant.",
+      "proof": {
+        "kid": "key-2026-01",
+        "issuer": "approvals.example",
+        "proofId": "apf-0007",
+        "tenantId": "tenant-b",
+        "action": "publish_price_list",
+        "operationId": "op-5501",
+        "recordVersion": "7",
+        "policyVersion": "policy-3",
+        "contentHash": "sha256:13314b50c446fe85066ed4bc1abda996f4b9ef75c6d3afe316785cbefd5d123f",
+        "commandHash": "sha256:53bb062e93aab4fcad7bf24e62c259ac9369b561c2251c465cc15c0bd74efa74",
+        "levels": [
+          {
+            "level": 1,
+            "role": "manager",
+            "approverId": "person-m1",
+            "decidedAtMs": 1779992800000
+          },
+          {
+            "level": 2,
+            "role": "owner",
+            "approverId": "person-o1",
+            "decidedAtMs": 1779996400000
+          }
+        ],
+        "audience": [
+          "ops.example",
+          "relay.example"
+        ],
+        "issuedAtMs": 1779996400000,
+        "expiresAtMs": 1780082800000,
+        "v": "scroll-approval-proof/v1",
+        "alg": "Ed25519",
+        "sig": "kOcU5Auzx3-8o65sO0n4dY9zSayG0jxU2wnQIdnMQGDh1Mpl_vWIRAsdQ1FLnyqd_xN3otwtjH1kD3u0mfafDw"
+      },
+      "expected": {
+        "ok": false,
+        "code": "ERR_PROOF_TENANT_MISMATCH"
+      }
+    },
+    {
+      "name": "not_yet_valid",
+      "description": "issuedAtMs is beyond the allowed clock skew.",
+      "proof": {
+        "kid": "key-2026-01",
+        "issuer": "approvals.example",
+        "proofId": "apf-0008",
+        "tenantId": "tenant-a",
+        "action": "publish_price_list",
+        "operationId": "op-5501",
+        "recordVersion": "7",
+        "policyVersion": "policy-3",
+        "contentHash": "sha256:13314b50c446fe85066ed4bc1abda996f4b9ef75c6d3afe316785cbefd5d123f",
+        "commandHash": "sha256:53bb062e93aab4fcad7bf24e62c259ac9369b561c2251c465cc15c0bd74efa74",
+        "levels": [
+          {
+            "level": 1,
+            "role": "manager",
+            "approverId": "person-m1",
+            "decidedAtMs": 1779992800000
+          },
+          {
+            "level": 2,
+            "role": "owner",
+            "approverId": "person-o1",
+            "decidedAtMs": 1779996400000
+          }
+        ],
+        "audience": [
+          "ops.example",
+          "relay.example"
+        ],
+        "issuedAtMs": 1780003600000,
+        "expiresAtMs": 1780007200000,
+        "v": "scroll-approval-proof/v1",
+        "alg": "Ed25519",
+        "sig": "2haAuK3YlXVVMnkWrduoE93ai4SDFNNyPRUyl5zfs5O3bqmjSnNrg3579I_hnZASSFzkD6yzfquPqtNdKCawDQ"
+      },
+      "expected": {
+        "ok": false,
+        "code": "ERR_PROOF_NOT_YET_VALID"
+      }
+    },
+    {
+      "name": "insufficient_levels",
+      "description": "Policy requires two approval levels; the proof has one.",
+      "proof": {
+        "kid": "key-2026-01",
+        "issuer": "approvals.example",
+        "proofId": "apf-0009",
+        "tenantId": "tenant-a",
+        "action": "publish_price_list",
+        "operationId": "op-5501",
+        "recordVersion": "7",
+        "policyVersion": "policy-3",
+        "contentHash": "sha256:13314b50c446fe85066ed4bc1abda996f4b9ef75c6d3afe316785cbefd5d123f",
+        "commandHash": "sha256:53bb062e93aab4fcad7bf24e62c259ac9369b561c2251c465cc15c0bd74efa74",
+        "levels": [
+          {
+            "level": 1,
+            "role": "manager",
+            "approverId": "person-m1",
+            "decidedAtMs": 1779992800000
+          }
+        ],
+        "audience": [
+          "ops.example",
+          "relay.example"
+        ],
+        "issuedAtMs": 1779996400000,
+        "expiresAtMs": 1780082800000,
+        "v": "scroll-approval-proof/v1",
+        "alg": "Ed25519",
+        "sig": "Zy95OcaMDOxXbR8OLz8pphdXNYpKDe_xUiyq6HJmaS1zjUAVK2-ldyxF_zNuFu3Jlw73aWSq9s6VDA0fxwunAQ"
+      },
+      "expected": {
+        "ok": false,
+        "code": "ERR_PROOF_INSUFFICIENT_LEVELS"
+      }
+    },
+    {
+      "name": "policy_version_rejected",
+      "description": "Decided under a policy version the relying party no longer accepts.",
+      "proof": {
+        "kid": "key-2026-01",
+        "issuer": "approvals.example",
+        "proofId": "apf-0010",
+        "tenantId": "tenant-a",
+        "action": "publish_price_list",
+        "operationId": "op-5501",
+        "recordVersion": "7",
+        "policyVersion": "policy-1",
+        "contentHash": "sha256:13314b50c446fe85066ed4bc1abda996f4b9ef75c6d3afe316785cbefd5d123f",
+        "commandHash": "sha256:53bb062e93aab4fcad7bf24e62c259ac9369b561c2251c465cc15c0bd74efa74",
+        "levels": [
+          {
+            "level": 1,
+            "role": "manager",
+            "approverId": "person-m1",
+            "decidedAtMs": 1779992800000
+          },
+          {
+            "level": 2,
+            "role": "owner",
+            "approverId": "person-o1",
+            "decidedAtMs": 1779996400000
+          }
+        ],
+        "audience": [
+          "ops.example",
+          "relay.example"
+        ],
+        "issuedAtMs": 1779996400000,
+        "expiresAtMs": 1780082800000,
+        "v": "scroll-approval-proof/v1",
+        "alg": "Ed25519",
+        "sig": "n2XxlRVJBuYBF6KSiGaBX33ENVl_hnwQ_Ytleu3Xv9SdmewQZQIXBCQmRbNz1sTlGovio8HAeSZAJpfBPFIRBw"
+      },
+      "expected": {
+        "ok": false,
+        "code": "ERR_PROOF_POLICY_VERSION_REJECTED"
+      }
+    },
+    {
+      "name": "record_changed",
+      "description": "The record version moved since the decision.",
+      "proof": {
+        "kid": "key-2026-01",
+        "issuer": "approvals.example",
+        "proofId": "apf-0001",
+        "tenantId": "tenant-a",
+        "action": "publish_price_list",
+        "operationId": "op-5501",
+        "recordVersion": "7",
+        "policyVersion": "policy-3",
+        "contentHash": "sha256:13314b50c446fe85066ed4bc1abda996f4b9ef75c6d3afe316785cbefd5d123f",
+        "commandHash": "sha256:53bb062e93aab4fcad7bf24e62c259ac9369b561c2251c465cc15c0bd74efa74",
+        "levels": [
+          {
+            "level": 1,
+            "role": "manager",
+            "approverId": "person-m1",
+            "decidedAtMs": 1779992800000
+          },
+          {
+            "level": 2,
+            "role": "owner",
+            "approverId": "person-o1",
+            "decidedAtMs": 1779996400000
+          }
+        ],
+        "audience": [
+          "ops.example",
+          "relay.example"
+        ],
+        "issuedAtMs": 1779996400000,
+        "expiresAtMs": 1780082800000,
+        "v": "scroll-approval-proof/v1",
+        "alg": "Ed25519",
+        "sig": "GJKXoj0I7DYUAYI_Qs54qFeEPcrmWXSkkXNX5qTl0eXWPFsGkkwyijVPMzx6uTLWTCjcUlC_RkGH04x06rG5Ag"
+      },
+      "context": {
+        "expect": {
+          "recordVersion": "8"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "code": "ERR_PROOF_RECORD_VERSION_MISMATCH"
+      }
+    },
+    {
+      "name": "unknown_field",
+      "description": "Carries a field the verifier does not understand.",
+      "proof": {
+        "kid": "key-2026-01",
+        "issuer": "approvals.example",
+        "proofId": "apf-0001",
+        "tenantId": "tenant-a",
+        "action": "publish_price_list",
+        "operationId": "op-5501",
+        "recordVersion": "7",
+        "policyVersion": "policy-3",
+        "contentHash": "sha256:13314b50c446fe85066ed4bc1abda996f4b9ef75c6d3afe316785cbefd5d123f",
+        "commandHash": "sha256:53bb062e93aab4fcad7bf24e62c259ac9369b561c2251c465cc15c0bd74efa74",
+        "levels": [
+          {
+            "level": 1,
+            "role": "manager",
+            "approverId": "person-m1",
+            "decidedAtMs": 1779992800000
+          },
+          {
+            "level": 2,
+            "role": "owner",
+            "approverId": "person-o1",
+            "decidedAtMs": 1779996400000
+          }
+        ],
+        "audience": [
+          "ops.example",
+          "relay.example"
+        ],
+        "issuedAtMs": 1779996400000,
+        "expiresAtMs": 1780082800000,
+        "v": "scroll-approval-proof/v1",
+        "alg": "Ed25519",
+        "sig": "GJKXoj0I7DYUAYI_Qs54qFeEPcrmWXSkkXNX5qTl0eXWPFsGkkwyijVPMzx6uTLWTCjcUlC_RkGH04x06rG5Ag",
+        "executeNow": true
+      },
+      "expected": {
+        "ok": false,
+        "code": "ERR_PROOF_UNKNOWN_FIELD"
+      }
+    },
+    {
+      "name": "alg_none",
+      "description": "Algorithm substitution is refused.",
+      "proof": {
+        "kid": "key-2026-01",
+        "issuer": "approvals.example",
+        "proofId": "apf-0001",
+        "tenantId": "tenant-a",
+        "action": "publish_price_list",
+        "operationId": "op-5501",
+        "recordVersion": "7",
+        "policyVersion": "policy-3",
+        "contentHash": "sha256:13314b50c446fe85066ed4bc1abda996f4b9ef75c6d3afe316785cbefd5d123f",
+        "commandHash": "sha256:53bb062e93aab4fcad7bf24e62c259ac9369b561c2251c465cc15c0bd74efa74",
+        "levels": [
+          {
+            "level": 1,
+            "role": "manager",
+            "approverId": "person-m1",
+            "decidedAtMs": 1779992800000
+          },
+          {
+            "level": 2,
+            "role": "owner",
+            "approverId": "person-o1",
+            "decidedAtMs": 1779996400000
+          }
+        ],
+        "audience": [
+          "ops.example",
+          "relay.example"
+        ],
+        "issuedAtMs": 1779996400000,
+        "expiresAtMs": 1780082800000,
+        "v": "scroll-approval-proof/v1",
+        "alg": "none",
+        "sig": "GJKXoj0I7DYUAYI_Qs54qFeEPcrmWXSkkXNX5qTl0eXWPFsGkkwyijVPMzx6uTLWTCjcUlC_RkGH04x06rG5Ag"
+      },
+      "expected": {
+        "ok": false,
+        "code": "ERR_PROOF_ALG_UNSUPPORTED"
+      }
+    }
+  ]
+}

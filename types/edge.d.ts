@@ -131,16 +131,26 @@ export function runEdgeJobsConformance(hostAdapter: Record<string, unknown>): Pr
   checks: Array<{ id: string; name: string; passed: boolean }>;
 }>;
 
-// -- SCROLL 2.27: 10-Language W24 i18n Kernel (`lib/job-i18n.js`) --
-export type W24CoreUiLocale = 'en' | 'vi' | 'ko' | 'id';
-export type W24SupportedLocale = 'en' | 'vi' | 'ko' | 'id' | 'ja' | 'zh' | 'th' | 'fr' | 'de' | 'es';
+// -- SCROLL 2.27: 10-Language i18n Kernel (`lib/job-i18n.js`) --
+export type CoreUiLocale = 'en' | 'vi' | 'ko' | 'id';
+export type BuiltinLocale = 'en' | 'vi' | 'ko' | 'id' | 'ja' | 'zh' | 'th' | 'fr' | 'de' | 'es';
+/** @deprecated use `CoreUiLocale`; removed in 2.33.0 */
+export type W24CoreUiLocale = CoreUiLocale;
+/** @deprecated use `BuiltinLocale`; removed in 2.33.0 */
+export type W24SupportedLocale = BuiltinLocale;
 
+export const CORE_UI_LOCALES: readonly CoreUiLocale[];
+export const BUILTIN_SUPPORTED_LOCALES: readonly BuiltinLocale[];
+/** SCROLL 2.32 -- a host loads its own language list (normalized primary tags, `en` always kept). */
+export function defineSupportedLocales(list: string[]): readonly string[];
+/** @deprecated use `CORE_UI_LOCALES`; removed in 2.33.0 */
 export const W24_CORE_UI_LOCALES: readonly W24CoreUiLocale[];
+/** @deprecated use `BUILTIN_SUPPORTED_LOCALES` or `defineSupportedLocales`; removed in 2.33.0 */
 export const W24_SUPPORTED_LOCALES: readonly W24SupportedLocale[];
-export const DEFAULT_JOB_I18N_CATALOG: Readonly<Record<W24SupportedLocale, Readonly<Record<string, string>>>>;
-export const HANDOFF_DONE_CUES_BY_LOCALE: Readonly<Record<W24SupportedLocale, readonly RegExp[]>>;
-export const FIRST_PERSON_PROMISE_BY_LOCALE: Readonly<Record<W24SupportedLocale, readonly RegExp[]>>;
-export const PENDING_CONTEXT_PROMISE_BY_LOCALE: Readonly<Record<W24SupportedLocale, readonly RegExp[]>>;
+export const DEFAULT_JOB_I18N_CATALOG: Readonly<Record<BuiltinLocale, Readonly<Record<string, string>>>>;
+export const HANDOFF_DONE_CUES_BY_LOCALE: Readonly<Record<BuiltinLocale, readonly RegExp[]>>;
+export const FIRST_PERSON_PROMISE_BY_LOCALE: Readonly<Record<BuiltinLocale, readonly RegExp[]>>;
+export const PENDING_CONTEXT_PROMISE_BY_LOCALE: Readonly<Record<BuiltinLocale, readonly RegExp[]>>;
 
 export function normalizeScrollLocale(raw: unknown, fallback?: string): string;
 export function foldUnicodeText(str: unknown): string;
@@ -438,3 +448,28 @@ export function computeDurableJobMetrics(opts?: {
   fairShareStats?: Record<string, unknown> | null;
   nowMs?: number;
 }): Record<string, unknown>;
+
+// SCROLL 2.32 -- canonical JSON + scroll-approval-proof/v1 pure verifier (sec 73)
+export * from './approval-proof.d.ts';
+
+// SCROLL 2.32 -- pure scroll-task/v1 hand-off protocol (sec 74)
+export {
+  TASK_SCHEMA, TASK_RESULT_SCHEMA, TASK_LEDGER_SCHEMA, TASK_MESSAGE_TYPES, TASK_VERDICTS, TASK_RISK_TIERS,
+  TASK_BLOCKED_DISPOSITIONS, TASK_STATES, TASK_TERMINAL_STATES, TASK_ORCHESTRATOR_KINDS, TASK_RELEASE_REASONS,
+  TASK_INPUT_TRUST, TASK_DEFAULT_MAX_HOPS, TASK_HARD_MAX_HOPS, TASK_DEFAULT_LEASE_MS, TASK_MIN_LEASE_MS,
+  TASK_MAX_LEASE_MS, TASK_DEFAULT_PRIORITY, TASK_ENVELOPE_FIELDS, TASK_CONTRACT_FIELDS, TASK_INPUT_FIELDS,
+  TASK_BUDGET_FIELDS, TASK_RESULT_FIELDS, isRiskWithin, computeTaskHash, validateTaskEnvelope, validateTaskResult,
+  evaluateTaskResultGate, validateTaskMessage, applyTaskMessage,
+} from './tasks.d.ts';
+export type { TaskEnvelope, TaskResult, TaskMessage, TaskLifecycleState, TaskTransition } from './tasks.d.ts';
+
+// SCROLL 2.32 -- host-registered schedule target kinds (`lib/scheduler-pure.js`).
+export const CORE_SCHEDULE_TARGET_KINDS: readonly ('direct_message' | 'session_binding' | 'local_agent')[];
+export const SCHEDULE_TARGET_KIND_RE: RegExp;
+export function defineScheduleTargetKinds(hostKinds?: string[]): readonly string[];
+export function validateScheduleTargetKind(kind: unknown, opts?: { targetKinds?: readonly string[] | null }): {
+  ok: boolean;
+  kind: string;
+  deprecated: boolean;
+  code: 'SCHEDULE_TARGET_KIND_OK' | 'SCHEDULE_TARGET_KIND_UNREGISTERED' | 'SCHEDULE_TARGET_KIND_DEPRECATED_BUILTIN';
+};
