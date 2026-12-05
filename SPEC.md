@@ -1,6 +1,6 @@
 # SCROLL Specification
 
-**Version:** 2.32 · **Status:** Stable (runtime built; §28–§75 implemented; §73–§74 experimental) · **Date:** 2026-12-05 · **Reference impl:** `@agentpro/scroll` 2.32.0
+**Version:** 2.32 · **Status:** Stable (runtime built; §28–§75 implemented; §73–§74 experimental) · **Date:** 2026-12-05 · **Reference impl:** `@agentpro/scroll` 2.32.1
 
 > **v2.32 (multi-agent chains and one approval):**
 > - **§73 `scroll-approval-proof/v1`:** a signed decision receipt any host verifies with a pure function (caller supplies keys, clock, policy and replay guard); one RFC 8785 + `sha256:` hashing rule; an Ops receipt records "satisfied by external proof" on the same ticket; shared vectors ship in `vectors/`.
@@ -561,6 +561,7 @@ This spec is versioned with semver. Renderings and validators declare the spec v
 
 | Spec | Reference impl | Adds |
 |---|---|---|
+| 2.32 | 2.32.1 | §45.1 turn usage: each round keeps the model that served it and its reported cost (`usage.rounds`); `usage.usdMicros` only when every round reported a cost; the budget governor prices each round at its served model. Backward compatible. |
 | 2.32 | 2.32.0 | §73 approval proof, §74 hand-off contract, §9.2 engine orchestrator, §75 neutral names (deprecated aliases until 2.33.0). Backward compatible. Spec version synced with the package from this release on. |
 | 1.9 | 0.14.0 | §38–§41 people in the agent team: person cards, binding by role, person-owned steps, approvals checked against the approver's card, privacy audit. Backward compatible: `pronoun` and `reports_to: user` still validate (warnings); without person cards, approvals behave as in 1.8. |
 | 1.8 | 0.13.0 | §34–§36 skills |
@@ -569,7 +570,7 @@ This spec is versioned with semver. Renderings and validators declare the spec v
 | 1.5 | 0.9.0 | §24–§27 ledger, planner, try-budget, proof |
 | 1.4 | 0.8.0 | §21–§23 risk tiers, grounding, `LOOP.md` |
 
-*SCROLL Specification v2.32 · reference implementation `@agentpro/scroll` 2.32.0 — Agent Pro. Companion: `README.md`, `AGENTS.md`, `templates/agent/`, `templates/work/LOOP.md`.*
+*SCROLL Specification v2.32 · reference implementation `@agentpro/scroll` 2.32.1 — Agent Pro. Companion: `README.md`, `AGENTS.md`, `templates/agent/`, `templates/work/LOOP.md`.*
 
 ---
 
@@ -1028,6 +1029,20 @@ SCROLL 2.0 extends the batch `WORK.md` runner with an interactive, streaming, pe
 - **Per-conversation durable transcripts & auto-compaction:** each conversation persists turns to an append-only JSONL transcript outside the agent folder (`0600`) and automatically compacts older turns into a deterministic (or caller-summarized) summary record when context crosses `compactAtChars`.
 - **Per-turn SCROLL enforcement:** every turn runs `classifyTurn` (§42 boundary & group lowest-trust wall), subject memory snapshot (§31–§33, gated to `principal_and_team`), `retrieveKnowledge` (§44), Voice Hook 1 (`beforeTurn`, rejecting bare numeric sliders per §43), live multi-round tool calls (§47), `groundReply` (§43–§44), `enforceStyle` (§43), and Voice Hook 2 (`shapeOutgoing`, verified by `verifyClaimsInvariant` so voice shaping can never mutate amounts, codes, dates, or links).
 - **Hot-reload & interrupt:** `reload()` refreshes `IDENTITY.md`, `SOUL.md`, `hard-rules.md`, `USER.md`, and `knowledge/` live without restarting the host process; `abortTurn(conversationId)` interrupts an in-flight turn cleanly via `AbortController`.
+
+### §45.1 — Turn usage: the model and the cost of every round (v2.32.1)
+
+> Reference impl: `lib/chat-session.js` (`createTurnUsageMeter`) · `types/index.d.ts` (`TurnUsageMetrics`, `TurnRoundUsage`) · tests `test/v2321-turn-usage-cost.smoke.mjs`.
+
+One turn can make several provider calls, and a provider may serve a round with a fallback model priced differently from the model requested. A host that bills or caps spend from the turn result must see each call, not one price for the whole turn.
+
+- **Provider side.** A provider result may report the model that served the call as `usage.model` (or `model` on the result) and its exact cost as `usage.usdMicros`, an integer or decimal number of micro-USD (1 USD = 1,000,000). Both are optional. A cost that is not a finite number ≥ 0 counts as not reported.
+- **`usage.rounds`.** The turn result's `usage` gains one row per metered call, in call order: `{ round, kind, model, uncachedInputTokens, cachedInputTokens, outputTokens, providerTotalTokens, usdMicros? }`. `kind` is `loop` (a tool-loop round; `round` equals that round's `toolTraces[].round`), `synthesis` (the forced tool-free final answer after `maxToolRounds`) or `review` (the group self-review gate). `model` is the served model, else the requested model, else `null`. `usdMicros` is present only when the provider reported a valid cost for that call.
+- **`usage.usdMicros`.** The sum of the rows' costs, present only when every row reported one. If any row did not, it is absent: a partial sum would under-bill, so the caller prices each row by its own `model` and tokens instead.
+- **`usage.model`.** Present only when every row has the same model. A turn served by two models has none; the caller reads the rows.
+- **Unchanged.** `uncachedInputTokens`, `cachedInputTokens`, `outputTokens` and `providerTotalTokens` keep their meaning and equal the sums over the rows. The result's top-level `model` is unchanged. `ScrollAgentHost.handleTurn` passes `usage` through as is.
+- **Budget governor.** Each round is recorded with the row's model, so `pricingByModel` prices a fallback round at the fallback model's rate. How the governor computes spend is otherwise unchanged; it does not read `usdMicros`.
+- **Not in `usage`.** Calls made outside these three steps (a `spawn_worker` sub-call, the grounding self-heal rewrite, the Response Economy and PlainSpeak rewrite passes) are not rows and not in the totals, as before 2.32.1. A host that bills them must meter them itself.
 
 ## §46 — Unified AuthProvider & persistent Codex App-Server client (v2.0)
 

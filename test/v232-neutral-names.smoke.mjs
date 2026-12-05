@@ -238,7 +238,8 @@ console.log('CONSUMER_OK', vectors.version, report.passed);
 `);
     const run = spawnSync(process.execPath, ['verify.mjs'], { cwd: consumer, encoding: 'utf8' });
     assert.equal(run.status, 0, run.stderr);
-    assert.match(run.stdout, /CONSUMER_OK 2\.32\.0 \d+/);
+    const packedVersion = JSON.parse(fs.readFileSync(path.join(REPO, 'package.json'), 'utf8')).version;
+    assert.match(run.stdout, new RegExp(`CONSUMER_OK ${packedVersion.replace(/\./g, '\\.')} \\d+`));
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
