@@ -1226,6 +1226,45 @@ External channel hosts updating layer **`R`** without mutating Owner Ceiling **`
 
 ---
 
+## §72 — Portable approval proof (`scroll-approval-proof/v1`, v2.32.0 · experimental)
+
+> Reference impl: `lib/canonical-json.js` (`canonicalizeJcs` · `computeJcsHash`) · `lib/approval-proof.js` (`signApprovalProof` · `verifyApprovalProof` · `runApprovalProofVectors`) · `lib/ops-agent.js` (`satisfyOpsApprovalWithProof`) · shared vectors `vectors/scroll-approval-proof-v1.json` · tests `test/v232-approval-proof.smoke.mjs`. Exported on `@agentpro/scroll`, `@agentpro/scroll/edge` and `@agentpro/scroll/approval-proof`. Status stays **experimental** until two independent hosts run it in production.
+
+One human decision, many relying parties. A host that collected an approval MAY issue a signed proof; any other SCROLL host MAY accept it instead of asking the same person to approve the same work again.
+
+### 72.1 One hashing rule
+Every hash that crosses a host boundary **MUST** be `sha256:` followed by the lowercase hex SHA-256 of the UTF-8 bytes of the value's RFC 8785 canonical JSON. Canonicalization is strict (I-JSON): `NaN`, `Infinity`, `undefined`, `BigInt`, sparse arrays, non-plain objects, cycles and lone surrogates are **rejected**, never coerced.
+
+### 72.2 The proof
+A proof is a flat JSON object with exactly these fields; an unknown field **MUST** be rejected (`ERR_PROOF_UNKNOWN_FIELD`, §28 corollary):
+
+| Field | Meaning |
+|---|---|
+| `v`, `alg` | `scroll-approval-proof/v1`, `Ed25519` (no other algorithm is accepted) |
+| `kid`, `issuer` | which issuer key signed it |
+| `proofId` | unique id, the replay key |
+| `tenantId`, `action`, `operationId` | what was approved, for whom |
+| `recordVersion`, `policyVersion` | the record and policy versions the decision was made against |
+| `contentHash`, `commandHash` | §72.1 hashes of the approved content and of the exact command to run |
+| `levels[]` | approval levels: `{ level, role, approverId, decidedAtMs }`, distinct approvers |
+| `audience[]` | the relying parties allowed to accept it |
+| `issuedAtMs`, `expiresAtMs` | integer epoch milliseconds |
+| `sig` | base64url Ed25519 over `"scroll-approval-proof/v1\n" + JCS(proof without sig)` |
+
+### 72.3 The verifier is pure
+`verifyApprovalProof(proof, { trustedKeys, nowMs, policy, expect, replay })` reads no clock, file or network. The caller **MUST** supply the trust keys, the clock, the policy context (`audience` at minimum; optionally `acceptedPolicyVersions`, `minLevels`, `requiredRoles`, `hardLocked`, `hardLockedActions`, `maxTtlMs`, `clockSkewMs`), the ticket it wants satisfied (`tenantId`, `action`, `contentHash`, `commandHash`, optional `operationId`, `recordVersion`) and a replay guard. A missing input returns `ERR_PROOF_VERIFIER_MISCONFIGURED`. Checks run in this order, and the first failure is the result: shape → key trust (issuer + kid, validity window, tenant pin) → signature → tenant → audience → time → policy version → levels and roles → hard lock → binding (action, content, command, operation, record) → replay.
+
+- Hard-locked (L3) work is **never** satisfied by an external proof: `ERR_PROOF_L3_LOCKED`. Hard locks are the relying party's policy; an issuer cannot lift them.
+- A proof is evidence of a decision, **not an execution key**. The relying party's own gate still issues any short-lived execution credential.
+
+### 72.4 Recording it: same ticket, no second ticket
+`satisfyOpsApprovalWithProof({ receipt, proof, commandHash, trustedKeys, nowMs, policy, replay })` binds the proof to a pending `scroll-op-receipt/v1` (tenant = `scope.tenantId`, content = `bundleHash`, operation = `opId`) and returns the **same** receipt with `approval.status = "satisfied_by_external_proof"` and `approval.externalProof` (proof id, issuer, key, levels, hashes, verification time). It issues no new ticket, refuses L3 receipts and receipts that are not pending, and is idempotent for the same proof.
+
+### 72.5 Shared vectors
+`vectors/scroll-approval-proof-v1.json` ships in the package with public test keys, canonicalization cases and verification cases (valid, expired, swapped payload, re-signed swap, swapped command, replay, L3-locked, untrusted signer, unknown key, wrong audience, wrong tenant, not yet valid, insufficient levels, rejected policy version, record changed, unknown field, `alg` substitution). Every conformant host **MUST** reproduce every expected code. `runApprovalProofVectors(vectors)` runs them on Node.
+
+---
+
 ## Design note — §28–30 and the failure they answer
 
 §21 (risk), §22 (grounding) and §1.4 (enforce at the tool boundary) compensate for weaknesses of the *model*: it does not understand consequences, it hallucinates identifiers, it will not stop on its own.

@@ -61,6 +61,8 @@ export {
 } from './lib/chat-sdk/alerts-controller.js';
 export * from './lib/skill-eval.js';
 export * from './lib/ops-agent.js';
+export * from './lib/canonical-json.js';
+export * from './lib/approval-proof.js';
 export * from './lib/room-context.js';
 // Explicit disambiguation for `parseAmount` exported by both `people.js` and `grounding.js`
 export { parseAmount } from './lib/grounding.js';

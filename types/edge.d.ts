@@ -438,3 +438,6 @@ export function computeDurableJobMetrics(opts?: {
   fairShareStats?: Record<string, unknown> | null;
   nowMs?: number;
 }): Record<string, unknown>;
+
+// SCROLL 2.32 -- canonical JSON + scroll-approval-proof/v1 pure verifier (sec 72)
+export * from './approval-proof.d.ts';

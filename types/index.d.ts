@@ -392,3 +392,6 @@ export * from './ops.d.ts';
 
 // SCROLL 2.26 Universal Room Context v1.1 (`room_event/v1`, `RoomStorePort`, G09 Taint Gate, Multimodal Index, Active-Only Working State)
 export * from './room-context.d.ts';
+
+// SCROLL 2.32 -- canonical JSON + scroll-approval-proof/v1 (sec 72)
+export * from './approval-proof.d.ts';
