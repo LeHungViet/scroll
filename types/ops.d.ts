@@ -21,7 +21,28 @@ export function validateOpsCartridge(input?: Record<string, unknown>): {
   warnings: string[];
   cartridge: Record<string, unknown>;
 };
-export function negotiateExecutionTier(opts?: Record<string, unknown>): {
+/**
+ * Live state of the app's MCP server, as seen by the host.
+ * `tools` is the server's live `tools/list` (names or `{ name }` descriptors).
+ * When `toolsKnown` is omitted, a non-empty `tools` list counts as known and an empty or
+ * missing list counts as unknown. Pass `toolsKnown: false` when `tools` is only an old snapshot.
+ * The cartridge `execution.mcp.knownTools` is a hint: it never blocks a connected server.
+ */
+export interface OpsMcpStatus {
+  connected?: boolean;
+  tools?: Array<string | { name: string }>;
+  toolsKnown?: boolean;
+}
+
+export function negotiateExecutionTier(opts?: {
+  cartridge?: Record<string, unknown>;
+  action?: string;
+  requiredMcpTool?: string;
+  mcpStatus?: OpsMcpStatus;
+  apiStatus?: Record<string, unknown>;
+  sandboxStatus?: Record<string, unknown>;
+  companionStatus?: Record<string, unknown>;
+}): {
   schema: string;
   ok: boolean;
   tier: string | null;
@@ -29,6 +50,11 @@ export function negotiateExecutionTier(opts?: Record<string, unknown>): {
   reason: string;
   fallbackChain: Array<Record<string, unknown>>;
   needsLoginHandoff: boolean;
+  /** MCP tier only: 'live' = listed by the live server; 'unverified' = live list unknown; 'not_requested' = no tool named. */
+  toolCheck?: 'live' | 'unverified' | 'not_requested';
+  /** MCP tier with toolCheck 'unverified' only: whether the cartridge hint lists the tool. */
+  hintListsTool?: boolean;
+  liveToolsCount?: number | null;
 };
 export function evaluateOpsPreflight(opts?: Record<string, unknown>): {
   schema: string;

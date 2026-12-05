@@ -1226,6 +1226,20 @@ External channel hosts updating layer **`R`** without mutating Owner Ceiling **`
 
 ---
 
+## §72 — Operation Agent router: the live tool list decides (`scroll-op-router/v1`, v2.31.1)
+
+`negotiateExecutionTier()` in `lib/ops-agent.js` picks an execution tier (`mcp → api_bridge → dragon_docker → river_cua_vm`) for an action. For the MCP tier, the question "does the app serve this tool?" is answered by the **server's live `tools/list`**, never by a list written into the cartridge.
+
+- **Input.** The host passes `mcpStatus = { connected, tools, toolsKnown }`. `tools` is the live `tools/list` (names or `{ name }` descriptors). If `toolsKnown` is omitted, a non-empty `tools` counts as known and an empty or missing one as unknown. A host that only holds an old snapshot passes `toolsKnown: false`.
+- **Connected, live list known.** The tool is checked against the live list only. Listed → `ROUTE_MCP_PRIMARY` with `toolCheck: 'live'`. Not listed → the MCP step is recorded as `{ status: 'missing_tool', source: 'live_tools_list' }` and the next tier is tried.
+- **Connected, live list unknown.** The MCP tier is chosen with `toolCheck: 'unverified'` and `hintListsTool` (whether the cartridge hint names the tool). The cartridge `execution.mcp.knownTools` list is a **hint only** and never blocks a connected server; the server rejects a tool it does not serve, and that error is the truth the agent reports.
+- **Disconnected.** The MCP tier is `unavailable`, whatever the hint says.
+- **Names.** A request namespaced by a runner as `mcp__<server>__<tool>` also matches the server's bare tool name.
+
+Why: an app adds tools faster than anyone edits cartridges. A hard-coded list turned every new tool into `ERR_NO_EXECUTION_TIER_AVAILABLE` even though the connected server served it. Hosts should cache the live list briefly and refresh it when the server sends `notifications/tools/list_changed` or when a tool is reported missing.
+
+---
+
 ## Design note — §28–30 and the failure they answer
 
 §21 (risk), §22 (grounding) and §1.4 (enforce at the tool boundary) compensate for weaknesses of the *model*: it does not understand consequences, it hallucinates identifiers, it will not stop on its own.
