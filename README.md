@@ -163,7 +163,7 @@ security:
 
 Agents coordinate through **files**, not a message bus:
 
-- **`WORK.md`** — the task chain as a declarative DAG. One *controller* owns it (this prevents the #1 multi-agent failure: infinite handoff loops). A deterministic runner advances it; the LLM only acts *inside* a step.
+- **`WORK.md`** — the task chain as a declarative DAG. One *controller* owns it: an agent or, since 2.32, a rule-based host engine (`controller: engine:<name>`). Agents never hand work to each other (this prevents the #1 multi-agent failure: infinite handoff loops). A deterministic runner advances it; the LLM only acts *inside* a step.
 - **`blackboard/`** — a shared space where agents post discoveries (one append-only file each).
 - **Worktree-lite isolation** — parallel tasks write to isolated dirs, so two agents never collide.
 

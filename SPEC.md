@@ -28,7 +28,7 @@ The key words **MUST**, **MUST NOT**, **REQUIRED**, **SHOULD**, **SHOULD NOT**, 
 - **Source** — the canonical agent files a human/AI authors (`IDENTITY.md`, `SOUL.md`, etc.). The single source of truth.
 - **Rendering** — a runtime-specific artifact produced from the source by a transpiler (§15). Renderings are generated; they MUST NOT be hand-edited.
 - **Loader** — a SCROLL-conformant program that reads an agent folder and assembles its context.
-- **Controller** — the single agent that owns a `WORK.md` in a multi-agent run (§9).
+- **Controller** (orchestrator) — the single owner of a `WORK.md` in a multi-agent run (§9): one agent or, since v2.32, one rule-based host engine.
 - **Conformant tool** — a program (CLI, library, plugin) implementing this spec.
 
 A SCROLL **repository** MAY contain many agents under `agents/` and SHOULD contain a root `AGENTS.md` (§17) and a `scroll.config.*` (§16).
@@ -180,9 +180,11 @@ Each task **MUST** declare:
 The last four fields are the **four-part task contract**. Omitting any of `objective`, `output_format`, `boundaries` **MUST** be a validation error (under-specified tasks cause agent drift).
 
 ### 9.2 Ownership & advancement (normative)
-- A `WORK.md` **MUST** have exactly one **controller**, and it **MUST** be an agent (a person may own steps, never the chain — §40); only the controller writes `WORK.md`. Sub-agents **MUST NOT** reassign tasks to each other (this prevents infinite handoff loops).
+- A `WORK.md` **MUST** have exactly one **controller** (the orchestrator). It **MUST** be either an agent (`controller: <agent>` or `agent:<agent>`) or, v2.32, a rule-based host engine that advances the chain by deterministic rules (`controller: engine:<name>`, lowercase name). A person may own steps, never the chain (§40). Only the controller writes `WORK.md`, and only the controller offers, recalls or cancels hand-off tasks (§73).
+- Sub-agents **MUST NOT** assign or reassign tasks to each other (this prevents infinite handoff loops); a hand-off sent by anyone but the controller is rejected (`ERR_TASK_AGENT_CANNOT_ASSIGN`, §73.3). This holds whichever kind of controller leads the chain.
 - Advancement **MUST** be deterministic: a runner reads dependencies and dispatches every task whose `blockedBy` is satisfied. An LLM **MUST NOT** freely decide task ordering; LLM autonomy is confined to *within a step* and to explicitly open-ended routing tasks.
 - Independent tasks **MAY** be dispatched in parallel (fork-join). Each parallel task **MUST** write to its own files (race-safe); no two tasks write the same file.
+- An engine controller is not an LLM: it holds no persona and runs no model turn. Every task it leads still names an agent or person `owner` (§9.1), and the LLM's autonomy stays confined to the inside of a step.
 
 ---
 
