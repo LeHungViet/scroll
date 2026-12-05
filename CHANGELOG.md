@@ -9,7 +9,7 @@ Multi-agent chains led by one orchestrator, and one human approval that every ho
 Backward compatible: every 2.31 name keeps working as a deprecated alias until 2.33.0.
 
 ### Added
-- **`scroll-approval-proof/v1` (SPEC §72, experimental).** A signed, portable decision receipt
+- **`scroll-approval-proof/v1` (SPEC §73, experimental).** A signed, portable decision receipt
   (Ed25519) carrying approval levels and approvers, policy version, tenant, action, record version,
   content and command hashes, operation id, expiry and audience. `verifyApprovalProof` is pure: the
   caller supplies trust keys, clock, policy context and replay guard; it refuses L3 hard-locked work
@@ -20,7 +20,7 @@ Backward compatible: every 2.31 name keeps working as a deprecated alias until 2
 - **Shared vectors** in `vectors/scroll-approval-proof-v1.json` (shipped): public test keys,
   canonicalization cases and 17 verification cases (incl. expired, swapped payload, replay,
   L3-locked). `runApprovalProofVectors` runs them on Node.
-- **`scroll-task/v1` + `scroll-task-result/v1` (SPEC §73, experimental).** One envelope (stable task
+- **`scroll-task/v1` + `scroll-task-result/v1` (SPEC §74, experimental).** One envelope (stable task
   id, chain id, hop, parent, capability, four-part contract, hashed data-only inputs, max risk,
   budget, deadline, language), one result (PASS / FAIL / UNGRADED, evidence, output, receipts, cost;
   UNGRADED fails a required gate) and six lifecycle messages (`offer`, `claim`, `progress`,
@@ -40,7 +40,7 @@ Backward compatible: every 2.31 name keeps working as a deprecated alias until 2
   (`controller: engine:<name>`). Agents still never assign work to each other; a hand-off from
   anyone but the orchestrator is refused (`ERR_TASK_AGENT_CANNOT_ASSIGN`). `parseWork` exposes
   `controllerKind`.
-- **SPEC §74 neutral names:** Ops execution tiers are `browser_sandbox` and `computer_use`
+- **SPEC §75 neutral names:** Ops execution tiers are `browser_sandbox` and `computer_use`
   (route codes `ROUTE_BROWSER_SANDBOX`, `ROUTE_BROWSER_SANDBOX_NEEDS_LOGIN_HANDOFF`,
   `ROUTE_COMPUTER_USE`; router results add `canonicalTier`); job languages are `CORE_UI_LOCALES` and
   `BUILTIN_SUPPORTED_LOCALES`; the core schedule target kinds are `direct_message`,

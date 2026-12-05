@@ -60,7 +60,7 @@ export function sanitizeOpsLearningCandidate(opts?: Record<string, unknown>): {
   candidate?: Record<string, unknown>;
 };
 
-// SCROLL 2.32 -- external approval proofs satisfy a pending receipt in place (SPEC sec 72.4).
+// SCROLL 2.32 -- external approval proofs satisfy a pending receipt in place (SPEC sec 73.4).
 export const OPS_APPROVAL_SATISFIED_BY_PROOF: 'satisfied_by_external_proof';
 export function satisfyOpsApprovalWithProof(opts: {
   receipt: Record<string, unknown>;

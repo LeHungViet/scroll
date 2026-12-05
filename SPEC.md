@@ -1,12 +1,12 @@
 # SCROLL Specification
 
-**Version:** 2.32 · **Status:** Stable (runtime built; §28–§73 implemented; §72–§73 experimental) · **Date:** 2026-12-05 · **Reference impl:** `@agentpro/scroll` 2.32.0
+**Version:** 2.32 · **Status:** Stable (runtime built; §28–§75 implemented; §73–§74 experimental) · **Date:** 2026-12-05 · **Reference impl:** `@agentpro/scroll` 2.32.0
 
 > **v2.32 (multi-agent chains and one approval):**
-> - **§72 `scroll-approval-proof/v1`:** a signed decision receipt any host verifies with a pure function (caller supplies keys, clock, policy and replay guard); one RFC 8785 + `sha256:` hashing rule; an Ops receipt records "satisfied by external proof" on the same ticket; shared vectors ship in `vectors/`.
-> - **§73 `scroll-task/v1` + `scroll-task-result/v1`:** one envelope, result and six lifecycle messages for hand-offs, persisted on the existing `scroll-remote-job/v1` ledger (no new queue engine); claims never exceed the host-declared capacity.
+> - **§73 `scroll-approval-proof/v1`:** a signed decision receipt any host verifies with a pure function (caller supplies keys, clock, policy and replay guard); one RFC 8785 + `sha256:` hashing rule; an Ops receipt records "satisfied by external proof" on the same ticket; shared vectors ship in `vectors/`.
+> - **§74 `scroll-task/v1` + `scroll-task-result/v1`:** one envelope, result and six lifecycle messages for hand-offs, persisted on the existing `scroll-remote-job/v1` ledger (no new queue engine); claims never exceed the host-declared capacity.
 > - **§9.2:** a rule-based host engine may be the orchestrator; agents still never assign work to each other.
-> - **§74 neutral names:** capability-based Ops tiers, host-loaded language lists, host-registered schedule target kinds, the product-specific relay channel moved to an integration package; old names are deprecated aliases until 2.33.0. This header now tracks the package version (machine-checked).
+> - **§75 neutral names:** capability-based Ops tiers, host-loaded language lists, host-registered schedule target kinds, the product-specific relay channel moved to an integration package; old names are deprecated aliases until 2.33.0. This header now tracks the package version (machine-checked).
 
 > **v2.5 (production chat harness, §47.2 Portable Tool Retriever & 2-package monorepo):**
 > - **Hardened Action Boundary:** `fs.realpathSync.native` + case-insensitive & dotfile deny-list (`USER.md`, `.env`, `.scroll/**`, `.mcp.json`), OS kernel sandboxing (`sandbox-exec` / `bwrap`) with minimal env allowlist for `exec` & MCP subprocesses, AES-256-GCM vault (`${vault:KEY}` fail-closed), DNS/IPv6/CGNAT `100.64.0.0/10` + manual-redirect SSRF & `egress_allow`, provenance-tagged §22 grounding (untrusted `web_fetch` cannot launder claims), buffered streaming on external grounded turns, single-use per-call approval tokens + `canApprove()`, and fail-closed read-only `confirmEffect` probes.
@@ -186,8 +186,8 @@ Each task **MUST** declare:
 The last four fields are the **four-part task contract**. Omitting any of `objective`, `output_format`, `boundaries` **MUST** be a validation error (under-specified tasks cause agent drift).
 
 ### 9.2 Ownership & advancement (normative)
-- A `WORK.md` **MUST** have exactly one **controller** (the orchestrator). It **MUST** be either an agent (`controller: <agent>` or `agent:<agent>`) or, v2.32, a rule-based host engine that advances the chain by deterministic rules (`controller: engine:<name>`, lowercase name). A person may own steps, never the chain (§40). Only the controller writes `WORK.md`, and only the controller offers, recalls or cancels hand-off tasks (§73).
-- Sub-agents **MUST NOT** assign or reassign tasks to each other (this prevents infinite handoff loops); a hand-off sent by anyone but the controller is rejected (`ERR_TASK_AGENT_CANNOT_ASSIGN`, §73.3). This holds whichever kind of controller leads the chain.
+- A `WORK.md` **MUST** have exactly one **controller** (the orchestrator). It **MUST** be either an agent (`controller: <agent>` or `agent:<agent>`) or, v2.32, a rule-based host engine that advances the chain by deterministic rules (`controller: engine:<name>`, lowercase name). A person may own steps, never the chain (§40). Only the controller writes `WORK.md`, and only the controller offers, recalls or cancels hand-off tasks (§74).
+- Sub-agents **MUST NOT** assign or reassign tasks to each other (this prevents infinite handoff loops); a hand-off sent by anyone but the controller is rejected (`ERR_TASK_AGENT_CANNOT_ASSIGN`, §74.3). This holds whichever kind of controller leads the chain.
 - Advancement **MUST** be deterministic: a runner reads dependencies and dispatches every task whose `blockedBy` is satisfied. An LLM **MUST NOT** freely decide task ordering; LLM autonomy is confined to *within a step* and to explicitly open-ended routing tasks.
 - Independent tasks **MAY** be dispatched in parallel (fork-join). Each parallel task **MUST** write to its own files (race-safe); no two tasks write the same file.
 - An engine controller is not an LLM: it holds no persona and runs no model turn. Every task it leads still names an agent or person `owner` (§9.1), and the LLM's autonomy stays confined to the inside of a step.
@@ -561,7 +561,7 @@ This spec is versioned with semver. Renderings and validators declare the spec v
 
 | Spec | Reference impl | Adds |
 |---|---|---|
-| 2.32 | 2.32.0 | §72 approval proof, §73 hand-off contract, §9.2 engine orchestrator, §74 neutral names (deprecated aliases until 2.33.0). Backward compatible. Spec version synced with the package from this release on. |
+| 2.32 | 2.32.0 | §73 approval proof, §74 hand-off contract, §9.2 engine orchestrator, §75 neutral names (deprecated aliases until 2.33.0). Backward compatible. Spec version synced with the package from this release on. |
 | 1.9 | 0.14.0 | §38–§41 people in the agent team: person cards, binding by role, person-owned steps, approvals checked against the approver's card, privacy audit. Backward compatible: `pronoun` and `reports_to: user` still validate (warnings); without person cards, approvals behave as in 1.8. |
 | 1.8 | 0.13.0 | §34–§36 skills |
 | 1.7 | 0.12.0 | §31–§33 subject memory |
@@ -1235,16 +1235,16 @@ External channel hosts updating layer **`R`** without mutating Owner Ceiling **`
 
 ---
 
-## §72 — Portable approval proof (`scroll-approval-proof/v1`, v2.32.0 · experimental)
+## §73 — Portable approval proof (`scroll-approval-proof/v1`, v2.32.0 · experimental)
 
 > Reference impl: `lib/canonical-json.js` (`canonicalizeJcs` · `computeJcsHash`) · `lib/approval-proof.js` (`signApprovalProof` · `verifyApprovalProof` · `runApprovalProofVectors`) · `lib/ops-agent.js` (`satisfyOpsApprovalWithProof`) · shared vectors `vectors/scroll-approval-proof-v1.json` · tests `test/v232-approval-proof.smoke.mjs`. Exported on `@agentpro/scroll`, `@agentpro/scroll/edge` and `@agentpro/scroll/approval-proof`. Status stays **experimental** until two independent hosts run it in production.
 
 One human decision, many relying parties. A host that collected an approval MAY issue a signed proof; any other SCROLL host MAY accept it instead of asking the same person to approve the same work again.
 
-### 72.1 One hashing rule
+### 73.1 One hashing rule
 Every hash that crosses a host boundary **MUST** be `sha256:` followed by the lowercase hex SHA-256 of the UTF-8 bytes of the value's RFC 8785 canonical JSON. Canonicalization is strict (I-JSON): `NaN`, `Infinity`, `undefined`, `BigInt`, sparse arrays, non-plain objects, cycles and lone surrogates are **rejected**, never coerced.
 
-### 72.2 The proof
+### 73.2 The proof
 A proof is a flat JSON object with exactly these fields; an unknown field **MUST** be rejected (`ERR_PROOF_UNKNOWN_FIELD`, §28 corollary):
 
 | Field | Meaning |
@@ -1254,50 +1254,50 @@ A proof is a flat JSON object with exactly these fields; an unknown field **MUST
 | `proofId` | unique id, the replay key |
 | `tenantId`, `action`, `operationId` | what was approved, for whom |
 | `recordVersion`, `policyVersion` | the record and policy versions the decision was made against |
-| `contentHash`, `commandHash` | §72.1 hashes of the approved content and of the exact command to run |
+| `contentHash`, `commandHash` | §73.1 hashes of the approved content and of the exact command to run |
 | `levels[]` | approval levels: `{ level, role, approverId, decidedAtMs }`, distinct approvers |
 | `audience[]` | the relying parties allowed to accept it |
 | `issuedAtMs`, `expiresAtMs` | integer epoch milliseconds |
 | `sig` | base64url Ed25519 over `"scroll-approval-proof/v1\n" + JCS(proof without sig)` |
 
-### 72.3 The verifier is pure
+### 73.3 The verifier is pure
 `verifyApprovalProof(proof, { trustedKeys, nowMs, policy, expect, replay })` reads no clock, file or network. The caller **MUST** supply the trust keys, the clock, the policy context (`audience` at minimum; optionally `acceptedPolicyVersions`, `minLevels`, `requiredRoles`, `hardLocked`, `hardLockedActions`, `maxTtlMs`, `clockSkewMs`), the ticket it wants satisfied (`tenantId`, `action`, `contentHash`, `commandHash`, optional `operationId`, `recordVersion`) and a replay guard. A missing input returns `ERR_PROOF_VERIFIER_MISCONFIGURED`. Checks run in this order, and the first failure is the result: shape → key trust (issuer + kid, validity window, tenant pin) → signature → tenant → audience → time → policy version → levels and roles → hard lock → binding (action, content, command, operation, record) → replay.
 
 - Hard-locked (L3) work is **never** satisfied by an external proof: `ERR_PROOF_L3_LOCKED`. Hard locks are the relying party's policy; an issuer cannot lift them.
 - A proof is evidence of a decision, **not an execution key**. The relying party's own gate still issues any short-lived execution credential.
 
-### 72.4 Recording it: same ticket, no second ticket
+### 73.4 Recording it: same ticket, no second ticket
 `satisfyOpsApprovalWithProof({ receipt, proof, commandHash, trustedKeys, nowMs, policy, replay })` binds the proof to a pending `scroll-op-receipt/v1` (tenant = `scope.tenantId`, content = `bundleHash`, operation = `opId`) and returns the **same** receipt with `approval.status = "satisfied_by_external_proof"` and `approval.externalProof` (proof id, issuer, key, levels, hashes, verification time). It issues no new ticket, refuses L3 receipts and receipts that are not pending, and is idempotent for the same proof.
 
-### 72.5 Shared vectors
+### 73.5 Shared vectors
 `vectors/scroll-approval-proof-v1.json` ships in the package with public test keys, canonicalization cases and verification cases (valid, expired, swapped payload, re-signed swap, swapped command, replay, L3-locked, untrusted signer, unknown key, wrong audience, wrong tenant, not yet valid, insufficient levels, rejected policy version, record changed, unknown field, `alg` substitution). Every conformant host **MUST** reproduce every expected code. `runApprovalProofVectors(vectors)` runs them on Node.
 
 ---
 
-## §73 — Agent hand-off contract (`scroll-task/v1` + `scroll-task-result/v1`, v2.32.0 · experimental)
+## §74 — Agent hand-off contract (`scroll-task/v1` + `scroll-task-result/v1`, v2.32.0 · experimental)
 
 > Reference impl: `lib/task-protocol.js` (pure: `validateTaskEnvelope` · `validateTaskResult` · `evaluateTaskResultGate` · `applyTaskMessage`) · `lib/task-ledger.js` (`createTaskLedger`, persisted through `createAsyncRemoteJobLedger`, §62b) · tests `test/v232-task-protocol.smoke.mjs`. Exported on `@agentpro/scroll`, `@agentpro/scroll/tasks`, and (pure kernel only) `@agentpro/scroll/edge` and `@agentpro/scroll/tasks-pure`. Status stays **experimental** until two independent hosts run it in production.
 
 A common shape for one unit of work handed to an agent and for what comes back, so every host that runs a chain led by one orchestrator (§9.2) speaks the same language. The workflow graph, the agent registry and the transport stay with the host.
 
-### 73.1 The envelope (`scroll-task/v1`)
+### 74.1 The envelope (`scroll-task/v1`)
 | Field | Rule |
 |---|---|
 | `taskId`, `chainId` | stable ids; the pair is the dedupe key |
 | `hop`, `parentTaskId` | `hop` 0 has no parent; `hop` > 0 **MUST** name its parent; default limit 16 (hard cap 64) |
 | `capability` | the capability a worker must hold to claim it |
 | `contract` | the four-part contract of §9.1: `goal`, `outputFormat`, `boundaries` (**REQUIRED**), `tools` (list, may be empty) |
-| `inputs[]` | references only: `{ ref, hash (sha256:, §72.1), trust: "data-only", mediaType? }`. Inputs are data, never instructions |
+| `inputs[]` | references only: `{ ref, hash (sha256:, §73.1), trust: "data-only", mediaType? }`. Inputs are data, never instructions |
 | `maxRisk` | highest §21 tier the work may reach |
 | `budget` | caps at least one of `maxUsd`, `maxTokens`, `maxActiveMinutes` |
 | `deadlineMs`, `lang` | epoch ms; BCP-47 tag |
 
-An unknown field at any level **MUST** be rejected with `rejected[]` (§28 corollary). The task hash is the §72.1 hash of the normalized envelope.
+An unknown field at any level **MUST** be rejected with `rejected[]` (§28 corollary). The task hash is the §73.1 hash of the normalized envelope.
 
-### 73.2 The result (`scroll-task-result/v1`)
+### 74.2 The result (`scroll-task-result/v1`)
 `{ taskId, chainId, hop, taskHash, verdict, evidence[], output, receipts[], cost, submittedBy, submittedAtMs }`. The result **MUST** carry the envelope's `taskHash`. `verdict` is `PASS | FAIL | UNGRADED` (§29): `PASS` and `FAIL` **MUST** carry evidence, `PASS` **MUST** carry an output. At a required gate `UNGRADED` counts as `FAIL`; it is never coerced to `PASS` anywhere. A `PASS` whose cost exceeds the budget fails a required gate.
 
-### 73.3 Lifecycle messages
+### 74.3 Lifecycle messages
 | Message | Sender | Effect |
 |---|---|---|
 | `offer` | orchestrator (`kind: agent \| engine`) | queues the envelope with a priority; any other sender gets `ERR_TASK_AGENT_CANNOT_ASSIGN` |
@@ -1309,12 +1309,12 @@ An unknown field at any level **MUST** be rejected with `rejected[]` (§28 corol
 
 Lease checks use an unguessable token the host generates at `claim`; only the claimant receives it, and state projections never expose it.
 
-### 73.4 No new queue engine
+### 74.4 No new queue engine
 Task states **are** the `scroll-remote-job/v1` statuses (`accepted · running · succeeded · failed · cancelled · unknown`), and identity follows the remote-job rule: the same `(chainId, taskId)` with the same hash is idempotent, with a different hash is `ERR_TASK_CONFLICT`. `createTaskLedger` persists every transition as one `updateStatus` on the existing ledger and reads it back (§28). A host crash turns `running` into `unknown` (§62b): nothing is assumed done or retried blindly, and only the orchestrator may `recall` or `cancel` it.
 
 ---
 
-## §74 — Neutral names in the public core (v2.32.0)
+## §75 — Neutral names in the public core (v2.32.0)
 
 > Reference impl: `lib/ops-agent.js` (`canonicalOpsTier`) · `lib/job-i18n.js` (`defineSupportedLocales`) · `lib/scheduler-pure.js` (`defineScheduleTargetKinds` · `validateScheduleTargetKind`) · `packages/scroll-channel-w24/` · `lib/deprecation.js` · tests `test/v232-neutral-names.smoke.mjs`.
 

@@ -1,4 +1,4 @@
-// SCROLL 2.32 -- RFC 8785 canonical JSON + `scroll-approval-proof/v1` (SPEC sec 72).
+// SCROLL 2.32 -- RFC 8785 canonical JSON + `scroll-approval-proof/v1` (SPEC sec 73).
 import type { KeyObject } from 'node:crypto';
 
 export const JCS_HASH_PREFIX: 'sha256:';

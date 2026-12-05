@@ -1,4 +1,4 @@
-// SCROLL 2.32 -- `scroll-task/v1` + `scroll-task-result/v1` (SPEC sec 73).
+// SCROLL 2.32 -- `scroll-task/v1` + `scroll-task-result/v1` (SPEC sec 74).
 
 export const TASK_SCHEMA: 'scroll-task/v1';
 export const TASK_RESULT_SCHEMA: 'scroll-task-result/v1';

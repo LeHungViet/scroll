@@ -449,10 +449,10 @@ export function computeDurableJobMetrics(opts?: {
   nowMs?: number;
 }): Record<string, unknown>;
 
-// SCROLL 2.32 -- canonical JSON + scroll-approval-proof/v1 pure verifier (sec 72)
+// SCROLL 2.32 -- canonical JSON + scroll-approval-proof/v1 pure verifier (sec 73)
 export * from './approval-proof.d.ts';
 
-// SCROLL 2.32 -- pure scroll-task/v1 hand-off protocol (sec 73)
+// SCROLL 2.32 -- pure scroll-task/v1 hand-off protocol (sec 74)
 export {
   TASK_SCHEMA, TASK_RESULT_SCHEMA, TASK_LEDGER_SCHEMA, TASK_MESSAGE_TYPES, TASK_VERDICTS, TASK_RISK_TIERS,
   TASK_BLOCKED_DISPOSITIONS, TASK_STATES, TASK_TERMINAL_STATES, TASK_ORCHESTRATOR_KINDS, TASK_RELEASE_REASONS,
