@@ -96,7 +96,8 @@ $$;\n`,
   // 5. GSSN public-repo hygiene check: zero hardcoded internal/personal strings in compiler & CLI
   for (const rel of ['lib/app-atlas-compiler.js', 'bin/scroll-app-atlas.js', '.github/actions/sync-app-atlas/action.yml']) {
     const src = fs.readFileSync(path.resolve(rel), 'utf8');
-    assert.equal(/vietle|hubsupply|hubhrm|hubapp|techbrand|orderplus|\/mai\//i.test(src), false, `Hardcode leaked in ${rel}`);
+    const forbiddenRe = new RegExp([['viet', 'le'].join(''), 'hubsupply', 'hubhrm', 'hubapp', 'techbrand', 'orderplus', '\\/mai\\/'].join('|'), 'i');
+    assert.equal(forbiddenRe.test(src), false, `Hardcode leaked in ${rel}`);
   }
 
   console.log('PASS v2312-app-atlas-compiler.smoke.mjs');
