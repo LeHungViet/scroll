@@ -28,6 +28,15 @@ import { createW24Client, normalizeW24Event } from '../packages/scroll-channel-w
 import { createChatSessionRuntime } from '../lib/chat-session.js';
 import { createHostVoiceRuntime } from '../lib/voice-engine.js';
 import { createToolRegistry } from '../lib/tools.js';
+import {
+  scaffold,
+  generatePackSigningKeyPair,
+  buildAgentPack,
+  createPackRegistry,
+  openTenantWorkspace,
+  createPrincipalProvider,
+  createScrollAgentHost,
+} from '../index.js';
 
 let passed = 0;
 let failed = 0;
@@ -787,6 +796,107 @@ await check('6. chat-session: burst_followup ambient gating, Single Group Transc
     });
     assert.equal(revEmpty.noReply, true, 'Empty review response must fail-closed to noReply=true');
     assert.equal(revEmpty.vetoedReason, 'empty_review_fail_closed');
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+await check('7. ScrollAgentHost.handleTurn forwards attentionMode, replyToTargetId & vetoedReason (including eventId dedupe)', async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'scroll-v232-host-'));
+  try {
+    const src = path.join(tmp, 'src');
+    fs.mkdirSync(src, { recursive: true });
+    scaffold('hostbot', src);
+    const kp = generatePackSigningKeyPair();
+    const packsRoot = path.join(tmp, 'packs');
+    buildAgentPack({
+      sourceDir: src,
+      agentName: 'hostbot',
+      packId: 'hostbot-pack',
+      version: '1.0.0',
+      outDir: path.join(packsRoot, 'hostbot-pack', '1.0.0'),
+      privateKeyPem: kp.privateKeyPem,
+    });
+    const registry = createPackRegistry({ packsRootDir: packsRoot, publicKeyPem: kp.publicKeyPem, requireSignature: true });
+    const ws = openTenantWorkspace({
+      tenantsRootDir: path.join(tmp, 'tenants'),
+      tenantId: 't-host',
+      deploymentId: 'dep-host',
+      packRegistry: registry,
+      initialPack: { packId: 'hostbot-pack', version: '1.0.0' },
+    });
+    let nextText = '[[REPLY to=#77]]\nGrounded host answer.';
+    const host = await createScrollAgentHost({
+      workspace: ws,
+      packRegistry: registry,
+      principalProvider: createPrincipalProvider({ ownerPrincipalId: 'owner:h' }),
+      provider: {
+        name: 'fake-host',
+        model: 'fake-sol',
+        ready: true,
+        supportsTools: true,
+        async generate() { return { text: nextText, usage: { uncachedInputTokens: 10, outputTokens: 5 } }; },
+      },
+    });
+    try {
+      const r1 = await host.handleTurn({
+        eventId: 'ev_host_1',
+        surface: 'telegram',
+        conversationId: 'telegram:-1001',
+        senderId: 'u2',
+        senderName: 'Bob',
+        text: 'What is the schedule?',
+        isGroup: true,
+        extra: { attentionMode: 'ambient', triggerKind: 'active_latch', triggerReason: 'smart_context' },
+      });
+      assert.equal(r1.noReply, false);
+      assert.equal(r1.text, 'Grounded host answer.');
+      assert.equal(r1.attentionMode, 'ambient');
+      assert.equal(r1.replyToTargetId, '77');
+
+      const r1Dup = await host.handleTurn({
+        eventId: 'ev_host_1',
+        surface: 'telegram',
+        conversationId: 'telegram:-1001',
+        senderId: 'u2',
+        senderName: 'Bob',
+        text: 'What is the schedule?',
+        isGroup: true,
+      });
+      assert.equal(r1Dup.deduplicated, true);
+      assert.equal(r1Dup.attentionMode, 'ambient');
+      assert.equal(r1Dup.replyToTargetId, '77');
+
+      nextText = 'Uncommitted ambient chatter';
+      const r2 = await host.handleTurn({
+        eventId: 'ev_host_2',
+        surface: 'telegram',
+        conversationId: 'telegram:-1001',
+        senderId: 'u2',
+        senderName: 'Bob',
+        text: 'Random chatter',
+        isGroup: true,
+        extra: { attentionMode: 'ambient', triggerKind: 'active_latch', triggerReason: 'smart_context' },
+      });
+      assert.equal(r2.noReply, true);
+      assert.equal(r2.attentionMode, 'ambient');
+      assert.equal(r2.replyToTargetId, null);
+      assert.equal(r2.vetoedReason, 'ambient_uncommitted_output');
+
+      const r2Dup = await host.handleTurn({
+        eventId: 'ev_host_2',
+        surface: 'telegram',
+        conversationId: 'telegram:-1001',
+        senderId: 'u2',
+        senderName: 'Bob',
+        text: 'Random chatter',
+        isGroup: true,
+      });
+      assert.equal(r2Dup.deduplicated, true);
+      assert.equal(r2Dup.vetoedReason, 'ambient_uncommitted_output');
+    } finally {
+      await host.close();
+    }
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
