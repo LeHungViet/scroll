@@ -1,0 +1,64 @@
+name: "SCROLL App Atlas Sync"
+description: "Deterministically compiles a repository into scroll-app-atlas/v1 and hot-reloads it to a Bot Room / Agent Hub agent (mode: merge | replace)."
+inputs:
+  app-id:
+    description: "Stable app identifier inside the agent's App Atlas (e.g. supply, hrm-admin, hrm-employee)"
+    required: true
+  app-name:
+    description: "Human-readable app display name"
+    required: true
+  public-url:
+    description: "Canonical HTTPS origin of the live app"
+    required: true
+  repo-dir:
+    description: "Path to the checked-out application repository"
+    required: false
+    default: "."
+  botroom-url:
+    description: "Target Bot Room / Agent Hub base URL (e.g. https://app.botroom.dev)"
+    required: true
+  agent-id:
+    description: "Target agent ID or slug on Bot Room"
+    required: true
+  node-token:
+    description: "Bearer node token for POST /agent-node/v1/companion/app-atlas"
+    required: true
+  mode:
+    description: "Update mode: merge (preserve other apps in the agent's Atlas) or replace"
+    required: false
+    default: "merge"
+  dry-run:
+    description: "Set to 'true' to compile without pushing"
+    required: false
+    default: "false"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Setup Node.js 22
+      uses: actions/setup-node@v4
+      with:
+        node-version: "22"
+
+    - name: Compile and push scroll-app-atlas/v1
+      shell: bash
+      env:
+        BOTROOM_URL: ${{ inputs.botroom-url }}
+        BOTROOM_AGENT_ID: ${{ inputs.agent-id }}
+        BOTROOM_NODE_TOKEN: ${{ inputs.node-token }}
+        ATLAS_SYNC_MODE: ${{ inputs.mode }}
+        INPUT_APP_ID: ${{ inputs.app-id }}
+        INPUT_APP_NAME: ${{ inputs.app-name }}
+        INPUT_PUBLIC_URL: ${{ inputs.public-url }}
+        INPUT_REPO_DIR: ${{ inputs.repo-dir }}
+        INPUT_DRY_RUN: ${{ inputs.dry-run }}
+      run: |
+        DRY_FLAG=""
+        if [ "$INPUT_DRY_RUN" = "true" ]; then DRY_FLAG="--dry-run"; fi
+        node "${{ github.action_path }}/../../../bin/scroll-app-atlas.js" \
+          --repo-dir "$INPUT_REPO_DIR" \
+          --app-id "$INPUT_APP_ID" \
+          --app-name "$INPUT_APP_NAME" \
+          --public-url "$INPUT_PUBLIC_URL" \
+          --mode "$ATLAS_SYNC_MODE" \
+          $DRY_FLAG
