@@ -434,6 +434,22 @@ await check('4. engine: invited-only latch, no other-sender hijack, no observeRo
   });
   assert.equal(otherSenderHijack.shouldReply, false, 'Unrelated sender must NEVER hijack active_latch');
 
+  // groupPolicy='off' + isMentioned/isReplyToBot must preserve reason='group_off' (never leak at_mention/reply_to_bot)
+  const offMention = eng.evaluateIncoming({
+    botKey: 'b1', chatId: '-500', messageId: 'm7', senderId: 'u1', senderName: 'User 1',
+    text: '@helper_bot hello', isGroup: true, isMentioned: true, botUsername: 'helper_bot', botId: '999',
+    policy: { groupPolicy: 'off', allowGroups: true },
+  });
+  assert.equal(offMention.shouldReply, false);
+  assert.equal(offMention.reason, 'group_off');
+  const offReply = eng.evaluateIncoming({
+    botKey: 'b1', chatId: '-500', messageId: 'm8', senderId: 'u1', senderName: 'User 1',
+    text: 'replying to bot', isGroup: true, isReplyToBot: true, replyToUserId: '999', botUsername: 'helper_bot', botId: '999',
+    policy: { groupPolicy: 'mention', allowGroups: false },
+  });
+  assert.equal(offReply.shouldReply, false);
+  assert.equal(offReply.reason, 'group_off');
+
   // P0-6 / W24-03: deliverBubbles returns { count, chunks, results } preserving count & chunks
   const delivered = await deliverBubbles({
     bubbles: ['First bubble', 'Second bubble'],
