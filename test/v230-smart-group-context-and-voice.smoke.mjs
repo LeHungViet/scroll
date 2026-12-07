@@ -203,6 +203,7 @@ await check('5. chat-session LLM-native Self-Review Gate drops bad uninvited int
       triggerKind: 'active_latch',
       triggerReason: 'smart_context',
       roomSocialState: { mode: 'uninvited_ambient', msSinceLastBotReply: null, recentHumanMsgsSinceBotReply: 6, recentDistinctHumans: 2 },
+      unsolicitedReview: true,
       contextBlocks: ['<recent-group-context>\n- Member A: canh tranh qua\n- Member B: lai sap ra model moi\n</recent-group-context>'],
     });
     assert.equal(out1.noReply, true, 'Self-review DROP must suppress unsolicited reply cleanly');

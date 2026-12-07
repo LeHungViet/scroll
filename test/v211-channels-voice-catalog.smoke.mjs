@@ -191,6 +191,7 @@ await test('3. Unified Channel Engine: group silence, edited_message once-guard,
     edited_message: {
       message_id: 42,
       date: 1700000000,
+      is_topic_message: true,
       message_thread_id: 777,
       chat: { id: -10055, type: 'supergroup', title: 'Forum' },
       from: { id: 500, first_name: 'Sam' },

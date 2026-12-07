@@ -1,6 +1,6 @@
 # SCROLL Specification
 
-**Version:** 2.32 · **Status:** Stable (runtime built; §28–§75 implemented; §73–§74 experimental) · **Date:** 2026-12-05 · **Reference impl:** `@agentpro/scroll` 2.32.1
+**Version:** 2.32 · **Status:** Stable (runtime built; §28–§75 implemented; §73–§74 experimental) · **Date:** 2026-12-07 · **Reference impl:** `@agentpro/scroll` 2.32.2
 
 > **v2.32 (multi-agent chains and one approval):**
 > - **§73 `scroll-approval-proof/v1`:** a signed decision receipt any host verifies with a pure function (caller supplies keys, clock, policy and replay guard); one RFC 8785 + `sha256:` hashing rule; an Ops receipt records "satisfied by external proof" on the same ticket; shared vectors ship in `vectors/`.
@@ -561,6 +561,7 @@ This spec is versioned with semver. Renderings and validators declare the spec v
 
 | Spec | Reference impl | Adds |
 |---|---|---|
+| 2.32 | 2.32.2 | Group Auto-Context contract: sliding Hot Timeline floor (`minHotEvents=25`, `indexMaxEvents=30`, `indexMaxTokens=1600`), non-stub & `excludeEventIds` filtering, `[bot]` vs `[you]` peer attribution, render-time `ownerDisplayName` aliasing, non-destructive deterministic rollup merge, structural-only `isDirectedAtOther` before `hasPendingBurst`, `mentionRegexes` downgraded to `soft_mention`, canonical `attentionMode`, invited-only `active_latch` with ambient budget and `deliverBubbles` `results[]`, topic-gated Telegram `threadId` & exact `@bot` boundary, W24 `deliverReply` `results[]` & `replyToUserId`, Single Group Transcript omitting flattened `activeHistory` when `<room-untrusted-data>` is present, Region-C dead-last `<group-turn-gate>` with 1-pass inline commitment, fail-closed opt-in `unsolicitedReview`, and `voice-engine` rollback on `NO_REPLY`. Backward compatible. |
 | 2.32 | 2.32.1 | §45.1 turn usage: each round keeps the model that served it and its reported cost (`usage.rounds`); `usage.usdMicros` only when every round reported a cost; the budget governor prices each round at its served model. Backward compatible. |
 | 2.32 | 2.32.0 | §73 approval proof, §74 hand-off contract, §9.2 engine orchestrator, §75 neutral names (deprecated aliases until 2.33.0). Backward compatible. Spec version synced with the package from this release on. |
 | 1.9 | 0.14.0 | §38–§41 people in the agent team: person cards, binding by role, person-owned steps, approvals checked against the approver's card, privacy audit. Backward compatible: `pronoun` and `reports_to: user` still validate (warnings); without person cards, approvals behave as in 1.8. |
@@ -570,7 +571,7 @@ This spec is versioned with semver. Renderings and validators declare the spec v
 | 1.5 | 0.9.0 | §24–§27 ledger, planner, try-budget, proof |
 | 1.4 | 0.8.0 | §21–§23 risk tiers, grounding, `LOOP.md` |
 
-*SCROLL Specification v2.32 · reference implementation `@agentpro/scroll` 2.32.1 — Agent Pro. Companion: `README.md`, `AGENTS.md`, `templates/agent/`, `templates/work/LOOP.md`.*
+*SCROLL Specification v2.32 · reference implementation `@agentpro/scroll` 2.32.2 — Agent Pro. Companion: `README.md`, `AGENTS.md`, `templates/agent/`, `templates/work/LOOP.md`.*
 
 ---
 

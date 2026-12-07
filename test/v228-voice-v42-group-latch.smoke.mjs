@@ -125,10 +125,7 @@ await check('4. GROUP_POLICIES includes smart + evaluateGroupTrigger handles sma
   assert.equal(isBareGroupAck('haha'), true);
   assert.equal(isBareGroupAck('RSA2048 bi pha chua?'), false);
   assert.equal(isDirectedAtOther({ text: '@other_person di an khong', botUsername: 'helper_bot' }), true);
-  assert.equal(isDirectedAtOther({ text: 'AT \u01a1i ki\u1ec3m tra h\u00f3a \u0111\u01a1n', botUsername: 'helper_bot' }), true);
-  assert.equal(isDirectedAtOther({ text: 'H\u00f9ng \u01a1i tr\u01b0a nay \u0103n ph\u1edf kh\u00f4ng', botUsername: 'helper_bot' }), true);
-  assert.equal(isDirectedAtOther({ text: 'em \u01a1i xem gi\u00fap anh', botUsername: 'helper_bot' }), false);
-  assert.equal(isDirectedAtOther({ text: 'tr\u1eddi \u01a1i c\u00e1i RSA-2048 n\u00e0y l\u00e0 sao', botUsername: 'helper_bot' }), false);
+  assert.equal(isDirectedAtOther({ text: 'plain text without any mention or reply', botUsername: 'helper_bot' }), false);
   assert.equal(isDirectedAtOther({ text: 'hoi tiep', botUsername: 'helper_bot', botUserId: '100', replyToUserId: '200' }), true);
   assert.equal(isDirectedAtOther({ text: 'hoi tiep', botUsername: 'helper_bot', botUserId: '100', replyToUserId: '100' }), false);
 

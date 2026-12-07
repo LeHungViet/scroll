@@ -273,6 +273,7 @@ await t('10. the group self-review call is metered as its own round, also when i
     triggerKind: 'active_latch',
     triggerReason: 'smart_context',
     roomSocialState: { mode: 'uninvited_ambient', msSinceLastBotReply: null, recentHumanMsgsSinceBotReply: 6, recentDistinctHumans: 2 },
+    unsolicitedReview: true,
     contextBlocks: ['<recent-group-context>\n- Member A: the market moves fast\n</recent-group-context>'],
   });
   assert.equal(r.noReply, true, 'review dropped the reply');

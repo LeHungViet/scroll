@@ -1034,8 +1034,8 @@ export function createW24Client({
         minDelayMs,
         maxDelayMs,
         sendTyping: () => sendTyping({ channelId, rootId, replyTo }),
-        sendChunk: (chunk, { index }) =>
-          postMessage({
+        sendChunk: async (chunk, { index }) => {
+          const res = await postMessage({
             channelId,
             text: chunk,
             rootId: rootId || replyTo || null,
@@ -1044,7 +1044,15 @@ export function createW24Client({
             quoteExcerpt: index === 0 && !rootId && !replyTo ? quoteExcerpt : '',
             mentions: index === 0 ? mentions : [],
             hopCount,
-          }),
+          });
+          return {
+            ...res,
+            eventId: res?.eventId || res?.event?.id || null,
+            event: res?.event || null,
+            text: chunk,
+            ordinal: index,
+          };
+        },
       }),
   };
 }
@@ -1108,10 +1116,14 @@ export function normalizeW24Event(ev, {
   const cleanName = String(botName || '').trim().toLowerCase();
   const cleanNpub = String(botNpub || '').trim().toLowerCase();
 
+  const escapedName = cleanName ? cleanName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : '';
+  const atNameRe = escapedName
+    ? new RegExp(`(?:^|[^\\p{L}\\p{N}_])@${escapedName}(?=$|[^\\p{L}\\p{N}_])`, 'iu')
+    : null;
   const isExplicitMention = Boolean(
     (selfPub && mentionedPubkeys.includes(selfPub))
     || (cleanNpub && text.toLowerCase().includes(cleanNpub))
-    || (cleanName && text.toLowerCase().includes(`@${cleanName}`)),
+    || (atNameRe && atNameRe.test(text)),
   );
   const hasId = (col, id) => {
     if (!col || !id) return false;
@@ -1119,8 +1131,11 @@ export function normalizeW24Event(ev, {
     if (Array.isArray(col)) return col.includes(id);
     return false;
   };
+  const cleanRepliedAuthor = repliedEventAuthorPubkey
+    ? String(repliedEventAuthorPubkey).trim().toLowerCase()
+    : '';
   const isDirectReplyToBot = Boolean(
-    (selfPub && repliedEventAuthorPubkey && String(repliedEventAuthorPubkey).toLowerCase() === selfPub)
+    (selfPub && cleanRepliedAuthor && cleanRepliedAuthor === selfPub)
     || hasId(botMessageIds, replyToId)
     || (!replyToId && hasId(botMessageIds, threadRootId)),
   );
@@ -1129,6 +1144,13 @@ export function normalizeW24Event(ev, {
     threadRootId && hasId(botThreadIds, threadRootId) && !mentionsOtherOnly,
   );
   const isReplyToBot = Boolean(isDirectReplyToBot || isActiveThreadFollowUp);
+  const nonBotRepliedPubkey = (replyToId || threadRootId) && !isDirectReplyToBot
+    ? (mentionedPubkeys.find((p) => p !== selfPub && p !== senderId) || null)
+    : null;
+  const replyToUserId = cleanRepliedAuthor
+    || (isDirectReplyToBot && selfPub ? selfPub : null)
+    || nonBotRepliedPubkey
+    || null;
 
   const rawHop = tagValue(ev, 'w24-hop');
   const tagHopCount = rawHop ? Math.max(0, Math.floor(Number(rawHop) || 0)) : 0;
@@ -1173,6 +1195,7 @@ export function normalizeW24Event(ev, {
     threadId,
     threadRootId,
     replyToId,
+    replyToUserId,
     messageDateMs: ev.created_at ? Number(ev.created_at) * 1000 : null,
     senderId,
     senderName,

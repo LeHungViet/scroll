@@ -1,6 +1,6 @@
 {
   "name": "@agentpro/scroll-channel-w24",
-  "version": "2.32.1",
+  "version": "2.32.2",
   "description": "Opt-in integration package: the W24 relay channel adapter for @agentpro/scroll hosts (signed relay events, push webhooks, control plane, SSRF-hardened media, access and hop guard).",
   "type": "module",
   "main": "src/index.js",
@@ -17,7 +17,7 @@
   ],
   "dependencies": {},
   "peerDependencies": {
-    "@agentpro/scroll": "^2.32.1"
+    "@agentpro/scroll": "^2.32.2"
   },
   "license": "MIT"
 }
