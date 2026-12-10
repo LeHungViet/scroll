@@ -1,0 +1,236 @@
+{
+ "schema": "scroll-regression-suite/v1",
+ "files": {
+  "test/smoke.mjs": {
+   "passes": 11
+  },
+  "test/runtime.smoke.mjs": {
+   "passes": 14
+  },
+  "test/v14.smoke.mjs": {
+   "passes": 16
+  },
+  "test/v15.smoke.mjs": {
+   "passes": 6
+  },
+  "test/installers.smoke.mjs": {
+   "passes": 11
+  },
+  "test/v16.smoke.mjs": {
+   "passes": 10
+  },
+  "test/v17.smoke.mjs": {
+   "passes": 36
+  },
+  "test/v18.smoke.mjs": {
+   "passes": 24
+  },
+  "test/v19.smoke.mjs": {
+   "passes": 17
+  },
+  "test/v19-loader.smoke.mjs": {
+   "passes": 6
+  },
+  "test/v19-user.smoke.mjs": {
+   "passes": 8
+  },
+  "test/v19-boundary.smoke.mjs": {
+   "passes": 6
+  },
+  "test/v19-style-grounding.smoke.mjs": {
+   "passes": 6
+  },
+  "test/v110-knowledge.smoke.mjs": {
+   "passes": 6
+  },
+  "test/v20-auth-provider.smoke.mjs": {
+   "passes": 7
+  },
+  "test/v20-chat-tools-mcp.smoke.mjs": {
+   "passes": 6
+  },
+  "test/v20-scheduler-workers.smoke.mjs": {
+   "passes": 6
+  },
+  "test/v20-memory-caching.smoke.mjs": {
+   "passes": 7
+  },
+  "test/v25-security-gates.smoke.mjs": {
+   "passes": 10
+  },
+  "test/v25-tool-retriever.smoke.mjs": {
+   "passes": 5
+  },
+  "test/v25-providers-mcp-eval.smoke.mjs": {
+   "passes": 7
+  },
+  "test/v25-packaging.smoke.mjs": {
+   "passes": 4
+  },
+  "test/v25-hardening.smoke.mjs": {
+   "passes": 10
+  },
+  "test/v25-chat-dm-group-chaos.smoke.mjs": {
+   "passes": 14
+  },
+  "test/v25-turn-recovery.smoke.mjs": {
+   "passes": 2
+  },
+  "test/v25-plain-speak.smoke.mjs": {
+   "passes": 4
+  },
+  "test/v25-multimodal-mcp.smoke.mjs": {
+   "passes": 5
+  },
+  "test/v26-alerts.smoke.mjs": {
+   "passes": 11
+  },
+  "test/v26-continuity-advisory.smoke.mjs": {
+   "passes": 9
+  },
+  "test/v26-distill-primitives.smoke.mjs": {
+   "passes": 5
+  },
+  "test/v27-response-economy.smoke.mjs": {
+   "passes": 1
+  },
+  "test/v28-managed-host.smoke.mjs": {
+   "passes": 9
+  },
+  "test/v28-group-policy.smoke.mjs": {
+   "passes": 1
+  },
+  "test/v283-timezone-companion-ux.smoke.mjs": {
+   "passes": 6
+  },
+  "test/v284-unified-group-memory.smoke.mjs": {
+   "passes": 4
+  },
+  "test/v290-canonical-introspection.smoke.mjs": {
+   "passes": 6
+  },
+  "test/v28-budget-hardening.smoke.mjs": {
+   "passes": 8
+  },
+  "test/v210-knowledge-scale.smoke.mjs": {
+   "passes": 4
+  },
+  "test/v211-channels-voice-catalog.smoke.mjs": {
+   "passes": 5
+  },
+  "test/v212-voice-platform-v4.smoke.mjs": {
+   "passes": 1
+  },
+  "test/v213-tickets-and-owner-gate.smoke.mjs": {
+   "passes": 5
+  },
+  "test/v213-w24-channel.smoke.mjs": {
+   "passes": 5
+  },
+  "test/v214-app-preflight.smoke.mjs": {
+   "passes": 1
+  },
+  "test/v215-multi-companion-routing.smoke.mjs": {
+   "passes": 4
+  },
+  "test/v216-ticket-execution.smoke.mjs": {
+   "passes": 6
+  },
+  "test/v2161-security-hardening.smoke.mjs": {
+   "passes": 4
+  },
+  "test/v217-durable-multiday.smoke.mjs": {
+   "passes": 5
+  },
+  "test/v218-autonomy-async-reobserve.smoke.mjs": {
+   "passes": 5
+  },
+  "test/v219-digest-wake-cues.smoke.mjs": {
+   "passes": 2
+  },
+  "test/v220-secret-provider-and-eval.smoke.mjs": {
+   "passes": 2
+  },
+  "test/v2201-council-hardening.smoke.mjs": {
+   "passes": 9
+  },
+  "test/v221-proactive-attention.smoke.mjs": {
+   "passes": 16
+  },
+  "test/v222-byoa-zerobleed-w24.smoke.mjs": {
+   "passes": 6
+  },
+  "test/v223-channel-policy.smoke.mjs": {
+   "passes": 8
+  },
+  "test/v224-voice-proactive-hardening.smoke.mjs": {
+   "passes": 6
+  },
+  "test/v225-ops-agent.smoke.mjs": {
+   "passes": 5
+  },
+  "test/v2311-ops-router-live-tools.smoke.mjs": {
+   "passes": 10
+  },
+  "test/v2321-turn-usage-cost.smoke.mjs": {
+   "passes": 11
+  },
+  "test/v226-universal-room-context.smoke.mjs": {
+   "passes": 7
+  },
+  "test/v2252-edge-continuity-hardening.smoke.mjs": {
+   "passes": 6
+  },
+  "test/v2262-reply-placement.smoke.mjs": {
+   "passes": 1
+  },
+  "test/v227-edge-jobs-i18n.smoke.mjs": {
+   "passes": 6
+  },
+  "test/v228-voice-v42-group-latch.smoke.mjs": {
+   "passes": 6
+  },
+  "test/v229-unified-smart-alerts-voice.smoke.mjs": {
+   "passes": 6
+  },
+  "test/v230-smart-group-context-and-voice.smoke.mjs": {
+   "passes": 7
+  },
+  "test/v231-scheduler-pure.smoke.mjs": {
+   "passes": 4
+  },
+  "test/v232-approval-proof.smoke.mjs": {
+   "passes": 7
+  },
+  "test/v232-task-protocol.smoke.mjs": {
+   "passes": 7
+  },
+  "test/v232-orchestrator.smoke.mjs": {
+   "passes": 3
+  },
+  "test/v232-neutral-names.smoke.mjs": {
+   "passes": 8
+  },
+  "test/v2312-app-atlas-compiler.smoke.mjs": {
+   "passes": 1
+  },
+  "test/v232-gssn-group-context.smoke.mjs": {
+   "passes": 7
+  },
+  "test/v224-runtime-wiring-and-tg-media.test.mjs": {
+   "passes": 3
+  },
+  "test/v233-regression-surface.smoke.mjs": {
+   "passes": 6
+  },
+  "test/v233-regression-behavior.smoke.mjs": {
+   "passes": 13
+  },
+  "test/audit.smoke.mjs": {
+   "passes": 7
+  },
+  "test/teamcode.test.js": {
+   "passes": 7
+  }
+ }
+}

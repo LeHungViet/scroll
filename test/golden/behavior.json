@@ -1,0 +1,3466 @@
+{
+ "schema": "scroll-regression-behavior/v1",
+ "scenarios": {
+  "host_lifecycle": {
+   "binding": {
+    "activePack": {
+     "agentName": "helper",
+     "packDir": "<tmp>/packs/helper/1.0.0",
+     "packId": "helper",
+     "sha256": "<hash>",
+     "stateSchemaVersion": 1,
+     "version": "1.0.0"
+    },
+    "createdAt": "<ts>",
+    "deploymentId": "dep-1",
+    "epoch": 1,
+    "previousPack": {
+     "agentName": "helper",
+     "packDir": "<tmp>/packs/helper/1.1.0",
+     "packId": "helper",
+     "sha256": "<hash>",
+     "stateSchemaVersion": 1,
+     "version": "1.1.0"
+    },
+    "schema": "scroll-workspace-binding/v1",
+    "stateSchemaVersion": 1,
+    "tenantId": "tenant-a",
+    "updatedAt": "<ts>"
+   },
+   "describeKeys": [
+    "attachRemoteClient",
+    "close",
+    "describe",
+    "exportTelemetry",
+    "getChannelPolicy",
+    "getFilteredTranscript",
+    "getKnowledge",
+    "getPackManifest",
+    "getStatus",
+    "getToolPolicy",
+    "handleTurn",
+    "interruptTurn",
+    "knowledge",
+    "memoryTracker",
+    "notifyStateChanged",
+    "on",
+    "packRegistry",
+    "principalProvider",
+    "recordTurnRouting",
+    "reloadKnowledge",
+    "reloadVoice",
+    "resetSession",
+    "resolveTimezone",
+    "rollbackPack",
+    "runScheduledTick",
+    "runtime",
+    "setCompanionPlatforms",
+    "setToolPolicy",
+    "upgradePack",
+    "verifyParity",
+    "voiceRuntime",
+    "workspace"
+   ],
+   "duplicate": {
+    "attentionMode": "dm",
+    "bubbles": [
+     "Turn two reply."
+    ],
+    "deduplicated": true,
+    "epoch": 1,
+    "eventId": "e2",
+    "identity": {
+     "allowOwnerCapsule": true,
+     "isOwner": true,
+     "isStrictOwnerDm": true,
+     "linked": true,
+     "memoryUserId": "owner_1",
+     "principalId": "owner_1",
+     "trust": "owner",
+     "workspaceScope": null
+    },
+    "noReply": false,
+    "ok": true,
+    "packSha256": "<hash>",
+    "packVersion": "1.0.0",
+    "replyToTargetId": null,
+    "text": "Turn two reply."
+   },
+   "group": {
+    "aborted": false,
+    "attentionMode": "hard",
+    "bubbles": [
+     "Group reply."
+    ],
+    "deduplicated": false,
+    "durationMs": "<n>",
+    "epoch": 1,
+    "eventId": "e4",
+    "identity": {
+     "allowOwnerCapsule": false,
+     "isOwner": false,
+     "isStrictOwnerDm": false,
+     "linked": false,
+     "memoryUserId": "ext_telegram_tg_stranger",
+     "principalId": null,
+     "trust": "external",
+     "workspaceScope": null
+    },
+    "knowledgeHits": [
+     {
+      "chars": 97,
+      "file": "public/plans.md",
+      "folder": "public",
+      "heading": "Plans",
+      "id": "public/plans.md#1",
+      "layer": "pack:shared",
+      "rawScore": 12.82,
+      "score": 12.82,
+      "sourceLayer": "pack:knowledge",
+      "text": "[Source: public/plans.md | Plans]\n# Plans\nThe standard plan PLAN-100 costs 100 credits per month.",
+      "visibility": "public"
+     }
+    ],
+    "noReply": false,
+    "ok": true,
+    "packSha256": "<hash>",
+    "packVersion": "1.0.0",
+    "replyToTargetId": null,
+    "text": "Group reply.",
+    "toolTraces": [],
+    "turnId": "e4",
+    "usage": {
+     "cachedInputTokens": 0,
+     "model": "claude-sonnet-4-6",
+     "outputTokens": 10,
+     "providerTotalTokens": 110,
+     "rounds": [
+      {
+       "cachedInputTokens": 0,
+       "kind": "loop",
+       "model": "claude-sonnet-4-6",
+       "outputTokens": 10,
+       "providerTotalTokens": 110,
+       "round": 0,
+       "uncachedInputTokens": 100
+      }
+     ],
+     "uncachedInputTokens": 100
+    },
+    "voiceMeta": {
+     "appendDelayMs": null,
+     "bubblePlans": [
+      {
+       "delayMs": 0,
+       "text": "Group reply."
+      }
+     ],
+     "bubblesCount": 1,
+     "deliveryStyle": "plain_chat",
+     "distilledLanguage": null,
+     "editPlan": null,
+     "escalated": false,
+     "humanErrorApplied": false,
+     "humanErrorKind": null,
+     "humanErrorRates": {
+      "appendPercent": 0,
+      "correctionPercent": 0,
+      "texturePercent": 0
+     },
+     "reaction": null,
+     "stance": "collaborate",
+     "trailingDotStripped": false,
+     "voiceGender": "female",
+     "voiceMode": "basic",
+     "voicePreset": "female.assistant",
+     "voiceRole": "assistant"
+    }
+   },
+   "interruptIdle": {
+    "interrupted": 0,
+    "ok": true,
+    "sessionKey": "web:web_1"
+   },
+   "modelCalls": [
+    {
+     "lastUser": "[Current time: <now>]\n\n<turn_<id> id=\"web:web_1\" name=\"owner_1\" trust=\"external\" is_group=\"false\" write_tools=\"false\" />\n\n<retrieved-knowledge snapshot=\"a23f5e8bdb30c5b1\">\n[Source: public/plans.md | Plans]\n# Plans\nThe standard plan PLAN-100 costs 100 credits per month.\n</retrieved-knowledge>\n\n[Voice Mode: Natural Basic]\nReply naturally and concisely in the exact language of the user, avoiding robo",
+     "messageRoles": [
+      "user"
+     ],
+     "systemChars": 2161,
+     "systemHash": "ed0168fe2094e8a3",
+     "toolNames": [
+      "knowledge_list",
+      "knowledge_read",
+      "knowledge_search",
+      "list_dir",
+      "memory_inspect",
+      "memory_recent_chats",
+      "memory_search",
+      "read_file",
+      "web_fetch",
+      "web_search"
+     ]
+    },
+    {
+     "lastUser": "[Current time: <now>]\n\n<turn_<id> id=\"web:web_1\" name=\"owner_1\" trust=\"external\" is_group=\"false\" write_tools=\"false\" />\n\n<retrieved-knowledge snapshot=\"a23f5e8bdb30c5b1\">\n[Source: public/plans.md | Plans]\n# Plans\nThe standard plan PLAN-100 costs 100 credits per month.\n</retrieved-knowledge>\n\n[Voice Mode: Natural Basic]\nReply naturally and concisely in the exact language of the user, avoiding robo",
+     "messageRoles": [
+      "user",
+      "assistant",
+      "user"
+     ],
+     "systemChars": 2161,
+     "systemHash": "ed0168fe2094e8a3",
+     "toolNames": [
+      "knowledge_list",
+      "knowledge_read",
+      "knowledge_search",
+      "list_dir",
+      "memory_inspect",
+      "memory_recent_chats",
+      "memory_search",
+      "read_file",
+      "web_fetch",
+      "web_search"
+     ]
+    },
+    {
+     "lastUser": "[Current time: <now>]\n\n<turn_<id> id=\"telegram:tg_stranger\" trust=\"external\" is_group=\"true\" write_tools=\"false\" />\n\n<retrieved-knowledge snapshot=\"a23f5e8bdb30c5b1\">\n[Source: public/plans.md | Plans]\n# Plans\nThe standard plan PLAN-100 costs 100 credits per month.\n</retrieved-knowledge>\n\n[Voice Mode: Natural Basic]\nReply naturally and concisely in the exact language of the user, avoiding robotic f",
+     "messageRoles": [
+      "user"
+     ],
+     "systemChars": 2068,
+     "systemHash": "ef3deed602b58d3d",
+     "toolNames": [
+      "exec",
+      "knowledge_list",
+      "knowledge_read",
+      "knowledge_search",
+      "list_dir",
+      "memory_forget",
+      "memory_inspect",
+      "memory_lesson",
+      "memory_open_loops",
+      "memory_recent_chats",
+      "memory_remember",
+      "memory_search",
+      "read_file",
+      "web_fetch",
+      "web_search"
+     ]
+    },
+    {
+     "lastUser": "[Current time: <now>]\n\n<turn_<id> id=\"owner_1\" name=\"Scheduler\" trust=\"external\" is_group=\"false\" write_tools=\"false\" />\n\n<retrieved-knowledge snapshot=\"a23f5e8bdb30c5b1\">\n[Source: public/plans.md | Plans]\n# Plans\nThe standard plan PLAN-100 costs 100 credits per month.\n</retrieved-knowledge>\n\n[Voice Mode: Natural Basic]\nReply naturally and concisely in the exact language of the user, avoiding robo",
+     "messageRoles": [
+      "user"
+     ],
+     "systemChars": 2163,
+     "systemHash": "f782bcbeab534be8",
+     "toolNames": [
+      "knowledge_list",
+      "knowledge_read",
+      "knowledge_search",
+      "list_dir",
+      "memory_inspect",
+      "memory_recent_chats",
+      "memory_search",
+      "read_file",
+      "web_fetch",
+      "web_search"
+     ]
+    },
+    {
+     "lastUser": "[Current time: <now>]\n\n<turn_<id> id=\"web:web_1\" name=\"owner_1\" trust=\"external\" is_group=\"false\" write_tools=\"false\" />\n\n<retrieved-knowledge snapshot=\"6503c1b7bf6a74e0\">\n[Source: public/plans.md | Plans]\n# Plans\nThe standard plan PLAN-100 costs 100 credits per month.\n</retrieved-knowledge>\n\n[Voice Mode: Natural Basic]\nReply naturally and concisely in the exact language of the user, avoiding robo",
+     "messageRoles": [
+      "user",
+      "assistant",
+      "user",
+      "assistant",
+      "user"
+     ],
+     "systemChars": 2161,
+     "systemHash": "7d7ea7ac19ea9b36",
+     "toolNames": [
+      "knowledge_list",
+      "knowledge_read",
+      "knowledge_search",
+      "list_dir",
+      "memory_inspect",
+      "memory_recent_chats",
+      "memory_search",
+      "read_file",
+      "web_fetch",
+      "web_search"
+     ]
+    },
+    {
+     "lastUser": "[Current time: <now>]\n\n<turn_<id> id=\"web:web_1\" name=\"owner_1\" trust=\"external\" is_group=\"false\" write_tools=\"false\" />\n\n[Voice Mode: Natural Basic]\nReply naturally and concisely in the exact language of the user, avoiding robotic filler, stiff phrasing, or unnecessary preambles.\n- Take a grounded stance, point out blockers directly, and suggest concrete fixes.\n- Respond naturally with easy warmt",
+     "messageRoles": [
+      "user",
+      "assistant",
+      "user",
+      "assistant",
+      "user",
+      "assistant",
+      "user"
+     ],
+     "systemChars": 2161,
+     "systemHash": "ed0168fe2094e8a3",
+     "toolNames": [
+      "knowledge_list",
+      "knowledge_read",
+      "knowledge_search",
+      "list_dir",
+      "memory_inspect",
+      "memory_recent_chats",
+      "memory_search",
+      "read_file",
+      "web_fetch",
+      "web_search"
+     ]
+    }
+   ],
+   "rollback": {
+    "activePack": {
+     "agentName": "helper",
+     "packDir": "<tmp>/packs/helper/1.0.0",
+     "packId": "helper",
+     "sha256": "<hash>",
+     "stateSchemaVersion": 1,
+     "version": "1.0.0"
+    },
+    "durationMs": "<n>",
+    "ok": true,
+    "rolledBackFrom": {
+     "agentName": "helper",
+     "packDir": "<tmp>/packs/helper/1.1.0",
+     "packId": "helper",
+     "sha256": "<hash>",
+     "stateSchemaVersion": 1,
+     "version": "1.1.0"
+    },
+    "totalReloadMs": "<n>"
+   },
+   "runtimeFiles": [
+    "budget-helper.json",
+    "cron-dedupe.json",
+    "event-dedupe.json",
+    "events.jsonl",
+    "host-telemetry.jsonl",
+    "principals.json",
+    "promotions",
+    "sessions"
+   ],
+   "staleEpoch": {
+    "error": "ERR_STALE_EPOCH",
+    "expectedEpoch": 1,
+    "ok": false,
+    "receivedEpoch": 0
+   },
+   "status": {
+    "activePack": {
+     "agentName": "helper",
+     "packDir": "<tmp>/packs/helper/1.0.0",
+     "packId": "helper",
+     "sha256": "<hash>",
+     "stateSchemaVersion": 1,
+     "version": "1.0.0"
+    },
+    "cacheStats": {
+     "activeProviderThreads": 0,
+     "hits": 0,
+     "lastPrefixHash": "<hash>",
+     "misses": 1,
+     "threadResets": 0,
+     "threadReuses": 0
+    },
+    "channelPolicy": {
+     "activeLatchEnabled": true,
+     "activeLatchWindowMs": 240000,
+     "allowGroups": true,
+     "debounceFastPathPattern": null,
+     "debounceMaxWaitMs": 12000,
+     "debounceQuietMs": 3000,
+     "groupPolicy": "mention",
+     "mentionPatterns": [],
+     "softAliasLabels": [],
+     "softAliasPatterns": []
+    },
+    "closed": false,
+    "deploymentId": "dep-1",
+    "epoch": 1,
+    "hasRemoteClient": false,
+    "placement": "cloud",
+    "previousPack": {
+     "agentName": "helper",
+     "packDir": "<tmp>/packs/helper/1.1.0",
+     "packId": "helper",
+     "sha256": "<hash>",
+     "stateSchemaVersion": 1,
+     "version": "1.1.0"
+    },
+    "remoteDeviceId": null,
+    "remoteDeviceIds": [],
+    "tenantId": "tenant-a"
+   },
+   "telemetryExport": {
+    "activePack": {
+     "agentName": "helper",
+     "packDir": "<tmp>/packs/helper/1.0.0",
+     "packId": "helper",
+     "sha256": "<hash>",
+     "stateSchemaVersion": 1,
+     "version": "1.0.0"
+    },
+    "deploymentId": "dep-1",
+    "epoch": 1,
+    "events": [
+     {
+      "deploymentId": "dep-1",
+      "durationMs": "<n>",
+      "epoch": 1,
+      "eventId": "e1",
+      "isGroup": false,
+      "kind": "turn",
+      "packId": "helper",
+      "packSha256": "<hash>",
+      "packVersion": "1.0.0",
+      "promptPreview": "What does PLAN-100 cost?",
+      "replyPreview": "Turn one reply.",
+      "surface": "web",
+      "toolCount": 0,
+      "trust": "owner",
+      "ts": "<n>",
+      "turnId": "e1",
+      "usage": {
+       "cachedInputTokens": 0,
+       "model": "claude-sonnet-4-6",
+       "outputTokens": 10,
+       "providerTotalTokens": 110,
+       "rounds": [
+        {
+         "cachedInputTokens": 0,
+         "kind": "loop",
+         "model": "claude-sonnet-4-6",
+         "outputTokens": 10,
+         "providerTotalTokens": 110,
+         "round": 0,
+         "uncachedInputTokens": 100
+        }
+       ],
+       "uncachedInputTokens": 100
+      }
+     },
+     {
+      "deploymentId": "dep-1",
+      "durationMs": "<n>",
+      "epoch": 1,
+      "eventId": "e2",
+      "isGroup": false,
+      "kind": "turn",
+      "packId": "helper",
+      "packSha256": "<hash>",
+      "packVersion": "1.0.0",
+      "promptPreview": "And per year?",
+      "replyPreview": "Turn two reply.",
+      "surface": "web",
+      "toolCount": 0,
+      "trust": "owner",
+      "ts": "<n>",
+      "turnId": "e2",
+      "usage": {
+       "cachedInputTokens": 0,
+       "model": "claude-sonnet-4-6",
+       "outputTokens": 10,
+       "providerTotalTokens": 110,
+       "rounds": [
+        {
+         "cachedInputTokens": 0,
+         "kind": "loop",
+         "model": "claude-sonnet-4-6",
+         "outputTokens": 10,
+         "providerTotalTokens": 110,
+         "round": 0,
+         "uncachedInputTokens": 100
+        }
+       ],
+       "uncachedInputTokens": 100
+      }
+     },
+     {
+      "deploymentId": "dep-1",
+      "epoch": 1,
+      "eventId": "e2",
+      "kind": "turn_<id>",
+      "surface": "web",
+      "ts": "<n>"
+     },
+     {
+      "deploymentId": "dep-1",
+      "durationMs": "<n>",
+      "epoch": 1,
+      "eventId": "e4",
+      "isGroup": true,
+      "kind": "turn",
+      "packId": "helper",
+      "packSha256": "<hash>",
+      "packVersion": "1.0.0",
+      "promptPreview": "@helper what is PLAN-100?",
+      "replyPreview": "Group reply.",
+      "surface": "telegram",
+      "toolCount": 0,
+      "trust": "external",
+      "ts": "<n>",
+      "turnId": "e4",
+      "usage": {
+       "cachedInputTokens": 0,
+       "model": "claude-sonnet-4-6",
+       "outputTokens": 10,
+       "providerTotalTokens": 110,
+       "rounds": [
+        {
+         "cachedInputTokens": 0,
+         "kind": "loop",
+         "model": "claude-sonnet-4-6",
+         "outputTokens": 10,
+         "providerTotalTokens": 110,
+         "round": 0,
+         "uncachedInputTokens": 100
+        }
+       ],
+       "uncachedInputTokens": 100
+      }
+     },
+     {
+      "deploymentId": "dep-1",
+      "epoch": 1,
+      "jobId": "daily",
+      "kind": "cron_tick",
+      "missedPolicy": "skip",
+      "scheduledAt": "<ts>",
+      "ts": "<n>"
+     },
+     {
+      "deploymentId": "dep-1",
+      "fromVersion": "1.0.0",
+      "kind": "pack_upgraded",
+      "sha256": "<hash>",
+      "toVersion": "1.1.0",
+      "ts": "<n>"
+     },
+     {
+      "deploymentId": "dep-1",
+      "durationMs": "<n>",
+      "epoch": 1,
+      "eventId": "e5",
+      "isGroup": false,
+      "kind": "turn",
+      "packId": "helper",
+      "packSha256": "<hash>",
+      "packVersion": "1.1.0",
+      "promptPreview": "Still there?",
+      "replyPreview": "After upgrade.",
+      "surface": "web",
+      "toolCount": 0,
+      "trust": "owner",
+      "ts": "<n>",
+      "turnId": "e5",
+      "usage": {
+       "cachedInputTokens": 0,
+       "model": "claude-sonnet-4-6",
+       "outputTokens": 10,
+       "providerTotalTokens": 110,
+       "rounds": [
+        {
+         "cachedInputTokens": 0,
+         "kind": "loop",
+         "model": "claude-sonnet-4-6",
+         "outputTokens": 10,
+         "providerTotalTokens": 110,
+         "round": 0,
+         "uncachedInputTokens": 100
+        }
+       ],
+       "uncachedInputTokens": 100
+      }
+     },
+     {
+      "deploymentId": "dep-1",
+      "durationMs": "<n>",
+      "fromVersion": "1.1.0",
+      "kind": "pack_rolled_back",
+      "sha256": "<hash>",
+      "toVersion": "1.0.0",
+      "ts": "<n>"
+     },
+     {
+      "deploymentId": "dep-1",
+      "durationMs": "<n>",
+      "epoch": 1,
+      "eventId": "e6",
+      "isGroup": false,
+      "kind": "turn",
+      "packId": "helper",
+      "packSha256": "<hash>",
+      "packVersion": "1.0.0",
+      "promptPreview": "Back?",
+      "replyPreview": "After rollback.",
+      "surface": "web",
+      "toolCount": 0,
+      "trust": "owner",
+      "ts": "<n>",
+      "turnId": "e6",
+      "usage": {
+       "cachedInputTokens": 0,
+       "model": "claude-sonnet-4-6",
+       "outputTokens": 10,
+       "providerTotalTokens": 110,
+       "rounds": [
+        {
+         "cachedInputTokens": 0,
+         "kind": "loop",
+         "model": "claude-sonnet-4-6",
+         "outputTokens": 10,
+         "providerTotalTokens": 110,
+         "round": 0,
+         "uncachedInputTokens": 100
+        }
+       ],
+       "uncachedInputTokens": 100
+      }
+     }
+    ],
+    "exportedAt": "<ts>",
+    "placement": "cloud",
+    "redacted": true,
+    "schema": "scroll-host-telemetry/v1",
+    "summary": {
+     "avgDurationMs": "<n>",
+     "cronTicks": 1,
+     "dedupedTurns": 1,
+     "totalInputTokens": 500,
+     "totalOutputTokens": 50,
+     "turns": 5
+    },
+    "tenantId": "tenant-a"
+   },
+   "telemetryRows": [
+    {
+     "keys": [
+      "deploymentId",
+      "durationMs",
+      "epoch",
+      "eventId",
+      "isGroup",
+      "kind",
+      "packId",
+      "packSha256",
+      "packVersion",
+      "promptPreview",
+      "replyPreview",
+      "surface",
+      "toolCount",
+      "trust",
+      "ts",
+      "turnId",
+      "usage"
+     ],
+     "kind": "turn"
+    },
+    {
+     "keys": [
+      "deploymentId",
+      "durationMs",
+      "epoch",
+      "eventId",
+      "isGroup",
+      "kind",
+      "packId",
+      "packSha256",
+      "packVersion",
+      "promptPreview",
+      "replyPreview",
+      "surface",
+      "toolCount",
+      "trust",
+      "ts",
+      "turnId",
+      "usage"
+     ],
+     "kind": "turn"
+    },
+    {
+     "keys": [
+      "deploymentId",
+      "epoch",
+      "eventId",
+      "kind",
+      "surface",
+      "ts"
+     ],
+     "kind": "turn_<id>"
+    },
+    {
+     "keys": [
+      "deploymentId",
+      "durationMs",
+      "epoch",
+      "eventId",
+      "isGroup",
+      "kind",
+      "packId",
+      "packSha256",
+      "packVersion",
+      "promptPreview",
+      "replyPreview",
+      "surface",
+      "toolCount",
+      "trust",
+      "ts",
+      "turnId",
+      "usage"
+     ],
+     "kind": "turn"
+    },
+    {
+     "keys": [
+      "deploymentId",
+      "epoch",
+      "jobId",
+      "kind",
+      "missedPolicy",
+      "scheduledAt",
+      "ts"
+     ],
+     "kind": "cron_tick"
+    },
+    {
+     "keys": [
+      "deploymentId",
+      "fromVersion",
+      "kind",
+      "sha256",
+      "toVersion",
+      "ts"
+     ],
+     "kind": "pack_upgraded"
+    },
+    {
+     "keys": [
+      "deploymentId",
+      "durationMs",
+      "epoch",
+      "eventId",
+      "isGroup",
+      "kind",
+      "packId",
+      "packSha256",
+      "packVersion",
+      "promptPreview",
+      "replyPreview",
+      "surface",
+      "toolCount",
+      "trust",
+      "ts",
+      "turnId",
+      "usage"
+     ],
+     "kind": "turn"
+    },
+    {
+     "keys": [
+      "deploymentId",
+      "durationMs",
+      "fromVersion",
+      "kind",
+      "sha256",
+      "toVersion",
+      "ts"
+     ],
+     "kind": "pack_rolled_back"
+    },
+    {
+     "keys": [
+      "deploymentId",
+      "durationMs",
+      "epoch",
+      "eventId",
+      "isGroup",
+      "kind",
+      "packId",
+      "packSha256",
+      "packVersion",
+      "promptPreview",
+      "replyPreview",
+      "surface",
+      "toolCount",
+      "trust",
+      "ts",
+      "turnId",
+      "usage"
+     ],
+     "kind": "turn"
+    }
+   ],
+   "tick": {
+    "deduplicated": false,
+    "epoch": 1,
+    "jobId": "daily",
+    "ok": true,
+    "output": {
+     "aborted": false,
+     "aiDisclosure": {
+      "checked": false,
+      "ok": true
+     },
+     "attentionMode": "dm",
+     "bubbles": [
+      "Tick reply."
+     ],
+     "compacted": false,
+     "deliveryGuard": null,
+     "durationMs": "<n>",
+     "grounding": {
+      "advisory": {
+       "held": [],
+       "missing": []
+      },
+      "checked": true,
+      "claims": [],
+      "held": [],
+      "missing": [],
+      "mode": "balanced",
+      "ok": true,
+      "pairMismatches": []
+     },
+     "groundingMode": "balanced",
+     "groundingSelfHealed": false,
+     "knowledgeHits": [
+      {
+       "chars": 97,
+       "file": "public/plans.md",
+       "folder": "public",
+       "heading": "Plans",
+       "id": "public/plans.md#1",
+       "layer": "pack:shared",
+       "rawScore": 0.29,
+       "score": 0.29,
+       "sourceLayer": "pack:knowledge",
+       "text": "[Source: public/plans.md | Plans]\n# Plans\nThe standard plan PLAN-100 costs 100 credits per month.",
+       "visibility": "public"
+      }
+     ],
+     "model": "scripted-1",
+     "noReply": false,
+     "plainSpeak": {
+      "auditBefore": {
+       "hits": [],
+       "needsRewrite": false,
+       "tierAHits": [],
+       "tierBHits": [],
+       "tierCHits": [],
+       "totalHits": 0
+      },
+      "changed": false,
+      "mode": "live",
+      "register": "casual_human",
+      "rewriteRejectedReason": null,
+      "rewritten": false,
+      "swaps": [],
+      "text": "Tick reply."
+     },
+     "prefixHash": "<hash>",
+     "providerThreadId": null,
+     "rawText": "Tick reply.",
+     "replyToTargetId": null,
+     "responseEconomy": null,
+     "responseId": null,
+     "streamHeld": false,
+     "style": {
+      "ast": {
+       "blocks": [
+        {
+         "inlines": [
+          {
+           "type": "text",
+           "value": "Tick reply."
+          }
+         ],
+         "type": "paragraph"
+        }
+       ],
+       "deliveryStyle": "plain_chat",
+       "type": "document"
+      },
+      "bubbles": [
+       "Tick reply."
+      ],
+      "chars": 11,
+      "deliveryStyle": "plain_chat",
+      "invariantOk": true,
+      "needsRegenerate": false,
+      "overMaxChars": false,
+      "policyConflict": null,
+      "text": "Tick reply."
+     },
+     "text": "Tick reply.",
+     "threadReused": false,
+     "toolMode": "direct",
+     "toolTraces": [],
+     "traceId": "tr_<id>",
+     "turnBudget": null,
+     "turnClassification": {
+      "aiDisclosureRequired": true,
+      "attentionMode": "dm",
+      "chatSubject": "cron:daily",
+      "contentAudience": "external",
+      "draftOnly": true,
+      "groundingRequired": true,
+      "isGroup": false,
+      "memoryScope": "chat_only",
+      "reason": "no_user_md",
+      "requireApproval": true,
+      "speakerId": null,
+      "speakerRoles": [],
+      "speakerTimezone": null,
+      "speakerTrust": "external",
+      "toolPolicyOverride": "none",
+      "userSections": [
+       "maySay",
+       "mustNotSay"
+      ],
+      "writeToolsAllowed": false
+     },
+     "usage": {
+      "cachedInputTokens": 0,
+      "model": "claude-sonnet-4-6",
+      "outputTokens": 10,
+      "providerTotalTokens": 110,
+      "rounds": [
+       {
+        "cachedInputTokens": 0,
+        "kind": "loop",
+        "model": "claude-sonnet-4-6",
+        "outputTokens": 10,
+        "providerTotalTokens": 110,
+        "round": 0,
+        "uncachedInputTokens": 100
+       }
+      ],
+      "uncachedInputTokens": 100
+     },
+     "voiceMeta": {
+      "appendDelayMs": null,
+      "bubblePlans": [
+       {
+        "delayMs": 0,
+        "text": "Tick reply."
+       }
+      ],
+      "bubblesCount": 1,
+      "deliveryStyle": "plain_chat",
+      "distilledLanguage": null,
+      "editPlan": null,
+      "escalated": false,
+      "humanErrorApplied": false,
+      "humanErrorKind": null,
+      "humanErrorRates": {
+       "appendPercent": 0,
+       "correctionPercent": 0,
+       "texturePercent": 0
+      },
+      "reaction": null,
+      "stance": "collaborate",
+      "trailingDotStripped": false,
+      "voiceGender": "female",
+      "voiceMode": "basic",
+      "voicePreset": "female.assistant",
+      "voiceRole": "assistant"
+     }
+    },
+    "scheduledAt": "<ts>",
+    "skipped": false
+   },
+   "tickDuplicate": {
+    "cached": {
+     "epoch": 1,
+     "status": "executed",
+     "text": "Tick reply.",
+     "ts": "<n>"
+    },
+    "deduplicated": true,
+    "jobId": "daily",
+    "ok": true,
+    "scheduledAt": "<ts>",
+    "skipped": false
+   },
+   "turn1": {
+    "aborted": false,
+    "attentionMode": "dm",
+    "bubbles": [
+     "Turn one reply."
+    ],
+    "deduplicated": false,
+    "durationMs": "<n>",
+    "epoch": 1,
+    "eventId": "e1",
+    "identity": {
+     "allowOwnerCapsule": true,
+     "isOwner": true,
+     "isStrictOwnerDm": true,
+     "linked": true,
+     "memoryUserId": "owner_1",
+     "principalId": "owner_1",
+     "trust": "owner",
+     "workspaceScope": null
+    },
+    "knowledgeHits": [
+     {
+      "chars": 97,
+      "file": "public/plans.md",
+      "folder": "public",
+      "heading": "Plans",
+      "id": "public/plans.md#1",
+      "layer": "pack:shared",
+      "rawScore": 14.42,
+      "score": 14.42,
+      "sourceLayer": "pack:knowledge",
+      "text": "[Source: public/plans.md | Plans]\n# Plans\nThe standard plan PLAN-100 costs 100 credits per month.",
+      "visibility": "public"
+     }
+    ],
+    "noReply": false,
+    "ok": true,
+    "packSha256": "<hash>",
+    "packVersion": "1.0.0",
+    "replyToTargetId": null,
+    "text": "Turn one reply.",
+    "toolTraces": [],
+    "turnId": "e1",
+    "usage": {
+     "cachedInputTokens": 0,
+     "model": "claude-sonnet-4-6",
+     "outputTokens": 10,
+     "providerTotalTokens": 110,
+     "rounds": [
+      {
+       "cachedInputTokens": 0,
+       "kind": "loop",
+       "model": "claude-sonnet-4-6",
+       "outputTokens": 10,
+       "providerTotalTokens": 110,
+       "round": 0,
+       "uncachedInputTokens": 100
+      }
+     ],
+     "uncachedInputTokens": 100
+    },
+    "voiceMeta": {
+     "appendDelayMs": null,
+     "bubblePlans": [
+      {
+       "delayMs": 0,
+       "text": "Turn one reply."
+      }
+     ],
+     "bubblesCount": 1,
+     "deliveryStyle": "plain_chat",
+     "distilledLanguage": null,
+     "editPlan": null,
+     "escalated": false,
+     "humanErrorApplied": false,
+     "humanErrorKind": null,
+     "humanErrorRates": {
+      "appendPercent": 0,
+      "correctionPercent": 0,
+      "texturePercent": 0
+     },
+     "reaction": null,
+     "stance": "collaborate",
+     "trailingDotStripped": false,
+     "voiceGender": "female",
+     "voiceMode": "basic",
+     "voicePreset": "female.assistant",
+     "voiceRole": "assistant"
+    }
+   },
+   "turn1SyncFs": {
+    "appendFileSync": 6,
+    "closeSync": 26,
+    "existsSync": 45,
+    "fstatSync": 4,
+    "fsyncSync": 8,
+    "lstatSync": 5,
+    "mkdirSync": 21,
+    "openSync": 26,
+    "readFileSync": 12,
+    "readSync": 4,
+    "readdirSync": 14,
+    "renameSync": 7,
+    "rmSync": 5,
+    "statSync": 4,
+    "writeFileSync": 19,
+    "writeSync": 18
+   },
+   "turn2": {
+    "aborted": false,
+    "attentionMode": "dm",
+    "bubbles": [
+     "Turn two reply."
+    ],
+    "deduplicated": false,
+    "durationMs": "<n>",
+    "epoch": 1,
+    "eventId": "e2",
+    "identity": {
+     "allowOwnerCapsule": true,
+     "isOwner": true,
+     "isStrictOwnerDm": true,
+     "linked": true,
+     "memoryUserId": "owner_1",
+     "principalId": "owner_1",
+     "trust": "owner",
+     "workspaceScope": null
+    },
+    "knowledgeHits": [
+     {
+      "chars": 97,
+      "file": "public/plans.md",
+      "folder": "public",
+      "heading": "Plans",
+      "id": "public/plans.md#1",
+      "layer": "pack:shared",
+      "rawScore": 3.4,
+      "score": 3.4,
+      "sourceLayer": "pack:knowledge",
+      "text": "[Source: public/plans.md | Plans]\n# Plans\nThe standard plan PLAN-100 costs 100 credits per month.",
+      "visibility": "public"
+     }
+    ],
+    "noReply": false,
+    "ok": true,
+    "packSha256": "<hash>",
+    "packVersion": "1.0.0",
+    "replyToTargetId": null,
+    "text": "Turn two reply.",
+    "toolTraces": [],
+    "turnId": "e2",
+    "usage": {
+     "cachedInputTokens": 0,
+     "model": "claude-sonnet-4-6",
+     "outputTokens": 10,
+     "providerTotalTokens": 110,
+     "rounds": [
+      {
+       "cachedInputTokens": 0,
+       "kind": "loop",
+       "model": "claude-sonnet-4-6",
+       "outputTokens": 10,
+       "providerTotalTokens": 110,
+       "round": 0,
+       "uncachedInputTokens": 100
+      }
+     ],
+     "uncachedInputTokens": 100
+    },
+    "voiceMeta": {
+     "appendDelayMs": null,
+     "bubblePlans": [
+      {
+       "delayMs": 0,
+       "text": "Turn two reply."
+      }
+     ],
+     "bubblesCount": 1,
+     "deliveryStyle": "plain_chat",
+     "distilledLanguage": null,
+     "editPlan": null,
+     "escalated": false,
+     "humanErrorApplied": false,
+     "humanErrorKind": null,
+     "humanErrorRates": {
+      "appendPercent": 0,
+      "correctionPercent": 0,
+      "texturePercent": 0
+     },
+     "reaction": null,
+     "stance": "collaborate",
+     "trailingDotStripped": false,
+     "voiceGender": "female",
+     "voiceMode": "basic",
+     "voicePreset": "female.assistant",
+     "voiceRole": "assistant"
+    }
+   },
+   "turnAfterRollback": {
+    "aborted": false,
+    "attentionMode": "dm",
+    "bubbles": [
+     "After rollback."
+    ],
+    "deduplicated": false,
+    "durationMs": "<n>",
+    "epoch": 1,
+    "eventId": "e6",
+    "identity": {
+     "allowOwnerCapsule": true,
+     "isOwner": true,
+     "isStrictOwnerDm": true,
+     "linked": true,
+     "memoryUserId": "owner_1",
+     "principalId": "owner_1",
+     "trust": "owner",
+     "workspaceScope": null
+    },
+    "knowledgeHits": [],
+    "noReply": false,
+    "ok": true,
+    "packSha256": "<hash>",
+    "packVersion": "1.0.0",
+    "replyToTargetId": null,
+    "text": "After rollback.",
+    "toolTraces": [],
+    "turnId": "e6",
+    "usage": {
+     "cachedInputTokens": 0,
+     "model": "claude-sonnet-4-6",
+     "outputTokens": 10,
+     "providerTotalTokens": 110,
+     "rounds": [
+      {
+       "cachedInputTokens": 0,
+       "kind": "loop",
+       "model": "claude-sonnet-4-6",
+       "outputTokens": 10,
+       "providerTotalTokens": 110,
+       "round": 0,
+       "uncachedInputTokens": 100
+      }
+     ],
+     "uncachedInputTokens": 100
+    },
+    "voiceMeta": {
+     "appendDelayMs": null,
+     "bubblePlans": [
+      {
+       "delayMs": 0,
+       "text": "After rollback."
+      }
+     ],
+     "bubblesCount": 1,
+     "deliveryStyle": "plain_chat",
+     "distilledLanguage": null,
+     "editPlan": null,
+     "escalated": false,
+     "humanErrorApplied": false,
+     "humanErrorKind": null,
+     "humanErrorRates": {
+      "appendPercent": 0,
+      "correctionPercent": 0,
+      "texturePercent": 0
+     },
+     "reaction": null,
+     "stance": "collaborate",
+     "trailingDotStripped": false,
+     "voiceGender": "female",
+     "voiceMode": "basic",
+     "voicePreset": "female.assistant",
+     "voiceRole": "assistant"
+    }
+   },
+   "turnAfterUpgrade": {
+    "aborted": false,
+    "attentionMode": "dm",
+    "bubbles": [
+     "After upgrade."
+    ],
+    "deduplicated": false,
+    "durationMs": "<n>",
+    "epoch": 1,
+    "eventId": "e5",
+    "identity": {
+     "allowOwnerCapsule": true,
+     "isOwner": true,
+     "isStrictOwnerDm": true,
+     "linked": true,
+     "memoryUserId": "owner_1",
+     "principalId": "owner_1",
+     "trust": "owner",
+     "workspaceScope": null
+    },
+    "knowledgeHits": [
+     {
+      "chars": 97,
+      "file": "public/plans.md",
+      "folder": "public",
+      "heading": "Plans",
+      "id": "public/plans.md#1",
+      "layer": "pack:shared",
+      "rawScore": 0.06,
+      "score": 0.06,
+      "sourceLayer": "pack:knowledge",
+      "text": "[Source: public/plans.md | Plans]\n# Plans\nThe standard plan PLAN-100 costs 100 credits per month.",
+      "visibility": "public"
+     }
+    ],
+    "noReply": false,
+    "ok": true,
+    "packSha256": "<hash>",
+    "packVersion": "1.1.0",
+    "replyToTargetId": null,
+    "text": "After upgrade.",
+    "toolTraces": [],
+    "turnId": "e5",
+    "usage": {
+     "cachedInputTokens": 0,
+     "model": "claude-sonnet-4-6",
+     "outputTokens": 10,
+     "providerTotalTokens": 110,
+     "rounds": [
+      {
+       "cachedInputTokens": 0,
+       "kind": "loop",
+       "model": "claude-sonnet-4-6",
+       "outputTokens": 10,
+       "providerTotalTokens": 110,
+       "round": 0,
+       "uncachedInputTokens": 100
+      }
+     ],
+     "uncachedInputTokens": 100
+    },
+    "voiceMeta": {
+     "appendDelayMs": null,
+     "bubblePlans": [
+      {
+       "delayMs": 0,
+       "text": "After upgrade."
+      }
+     ],
+     "bubblesCount": 1,
+     "deliveryStyle": "plain_chat",
+     "distilledLanguage": null,
+     "editPlan": null,
+     "escalated": false,
+     "humanErrorApplied": false,
+     "humanErrorKind": null,
+     "humanErrorRates": {
+      "appendPercent": 0,
+      "correctionPercent": 0,
+      "texturePercent": 0
+     },
+     "reaction": null,
+     "stance": "collaborate",
+     "trailingDotStripped": false,
+     "voiceGender": "female",
+     "voiceMode": "basic",
+     "voicePreset": "female.assistant",
+     "voiceRole": "assistant"
+    }
+   },
+   "upgrade": {
+    "activePack": {
+     "agentName": "helper",
+     "packDir": "<tmp>/packs/helper/1.1.0",
+     "packId": "helper",
+     "sha256": "<hash>",
+     "stateSchemaVersion": 1,
+     "version": "1.1.0"
+    },
+    "backupDir": null,
+    "ok": true,
+    "previousPack": {
+     "agentName": "helper",
+     "packDir": "<tmp>/packs/helper/1.0.0",
+     "packId": "helper",
+     "sha256": "<hash>",
+     "stateSchemaVersion": 1,
+     "version": "1.0.0"
+    }
+   }
+  },
+  "chat_tool_loop": {
+   "auditRows": [
+    {
+     "keys": [
+      "approver",
+      "conversationId",
+      "decision",
+      "hash",
+      "kind",
+      "ok",
+      "prevHash",
+      "reason",
+      "seq",
+      "tier",
+      "tool",
+      "traceId",
+      "ts"
+     ],
+     "kind": "tool_call"
+    },
+    {
+     "keys": [
+      "approver",
+      "conversationId",
+      "decision",
+      "hash",
+      "kind",
+      "ok",
+      "prevHash",
+      "reason",
+      "seq",
+      "tier",
+      "tool",
+      "traceId",
+      "ts"
+     ],
+     "kind": "tool_call"
+    },
+    {
+     "keys": [
+      "approver",
+      "conversationId",
+      "decision",
+      "hash",
+      "kind",
+      "ok",
+      "prevHash",
+      "reason",
+      "seq",
+      "tier",
+      "tool",
+      "traceId",
+      "ts"
+     ],
+     "kind": "tool_call"
+    },
+    {
+     "keys": [
+      "approver",
+      "conversationId",
+      "decision",
+      "hash",
+      "kind",
+      "ok",
+      "prevHash",
+      "reason",
+      "seq",
+      "tier",
+      "tool",
+      "traceId",
+      "ts"
+     ],
+     "kind": "tool_call"
+    },
+    {
+     "keys": [
+      "conversationId",
+      "hash",
+      "kind",
+      "prevHash",
+      "reason",
+      "seq",
+      "tool",
+      "traceId",
+      "ts"
+     ],
+     "kind": "circuit_breaker"
+    },
+    {
+     "keys": [
+      "conversationId",
+      "hash",
+      "kind",
+      "prevHash",
+      "reason",
+      "seq",
+      "traceId",
+      "ts"
+     ],
+     "kind": "circuit_breaker"
+    }
+   ],
+   "eventKinds": [
+    "turn.start",
+    "gen_ai.client.inference",
+    "tool.call",
+    "gen_ai.client.inference",
+    "turn.complete",
+    "turn.start",
+    "gen_ai.client.inference",
+    "turn.complete",
+    "turn.start",
+    "gen_ai.client.inference",
+    "tool.call",
+    "gen_ai.client.inference",
+    "tool.call",
+    "gen_ai.client.inference",
+    "tool.call",
+    "gen_ai.client.inference",
+    "circuit_breaker.tripped"
+   ],
+   "loopTurn": {
+    "$threw": "CIRCUIT_BREAKER_TRIPPED"
+   },
+   "modelCalls": [
+    {
+     "lastUser": "[Current time: <now>]\n\nlook up the plan",
+     "messageRoles": [
+      "user"
+     ],
+     "systemChars": 2683,
+     "systemHash": "1b5ac7ae4e48f6bb",
+     "toolNames": [
+      "list_dir",
+      "lookup",
+      "read_file",
+      "web_fetch",
+      "web_search"
+     ]
+    },
+    {
+     "lastUser": "[Current time: <now>]\n\nlook up the plan",
+     "messageRoles": [
+      "user",
+      "assistant",
+      "tool"
+     ],
+     "systemChars": 2683,
+     "systemHash": "1b5ac7ae4e48f6bb",
+     "toolNames": [
+      "list_dir",
+      "lookup",
+      "read_file",
+      "web_fetch",
+      "web_search"
+     ]
+    },
+    {
+     "lastUser": "[Current time: <now>]\n\nthanks",
+     "messageRoles": [
+      "user",
+      "assistant",
+      "tool",
+      "assistant",
+      "user"
+     ],
+     "systemChars": 2683,
+     "systemHash": "1b5ac7ae4e48f6bb",
+     "toolNames": [
+      "list_dir",
+      "lookup",
+      "read_file",
+      "web_fetch",
+      "web_search"
+     ]
+    },
+    {
+     "lastUser": "[Current time: <now>]\n\nkeep looking",
+     "messageRoles": [
+      "user"
+     ],
+     "systemChars": 2683,
+     "systemHash": "1b5ac7ae4e48f6bb",
+     "toolNames": [
+      "list_dir",
+      "lookup",
+      "read_file",
+      "web_fetch",
+      "web_search"
+     ]
+    },
+    {
+     "lastUser": "[Current time: <now>]\n\nkeep looking",
+     "messageRoles": [
+      "user",
+      "assistant",
+      "tool"
+     ],
+     "systemChars": 2683,
+     "systemHash": "1b5ac7ae4e48f6bb",
+     "toolNames": [
+      "list_dir",
+      "lookup",
+      "read_file",
+      "web_fetch",
+      "web_search"
+     ]
+    },
+    {
+     "lastUser": "[Current time: <now>]\n\nkeep looking",
+     "messageRoles": [
+      "user",
+      "assistant",
+      "tool",
+      "assistant",
+      "tool"
+     ],
+     "systemChars": 2683,
+     "systemHash": "1b5ac7ae4e48f6bb",
+     "toolNames": [
+      "list_dir",
+      "lookup",
+      "read_file",
+      "web_fetch",
+      "web_search"
+     ]
+    },
+    {
+     "lastUser": "[Current time: <now>]\n\nkeep looking",
+     "messageRoles": [
+      "user",
+      "assistant",
+      "tool",
+      "assistant",
+      "tool",
+      "assistant",
+      "tool"
+     ],
+     "systemChars": 2683,
+     "systemHash": "1b5ac7ae4e48f6bb",
+     "toolNames": [
+      "list_dir",
+      "lookup",
+      "read_file",
+      "web_fetch",
+      "web_search"
+     ]
+    }
+   ],
+   "secondTurn": {
+    "keys": [
+     "aborted",
+     "aiDisclosure",
+     "attentionMode",
+     "bubbles",
+     "compacted",
+     "deliveryGuard",
+     "durationMs",
+     "grounding",
+     "groundingMode",
+     "groundingSelfHealed",
+     "knowledgeHits",
+     "model",
+     "noReply",
+     "plainSpeak",
+     "prefixHash",
+     "providerThreadId",
+     "rawText",
+     "replyToTargetId",
+     "responseEconomy",
+     "responseId",
+     "streamHeld",
+     "style",
+     "text",
+     "threadReused",
+     "toolMode",
+     "toolTraces",
+     "traceId",
+     "turnBudget",
+     "turnClassification",
+     "usage",
+     "voiceMeta"
+    ],
+    "text": "Second turn."
+   },
+   "stateFiles": [
+    "audit.jsonl",
+    "budget-helper.json",
+    "events.jsonl",
+    "locks/helper/.writer.lock",
+    "sessions/helper/dm_one_30578991.jsonl",
+    "sessions/helper/dm_two_6622483e.jsonl"
+   ],
+   "toolTurn": {
+    "keys": [
+     "aborted",
+     "aiDisclosure",
+     "attentionMode",
+     "bubbles",
+     "compacted",
+     "deliveryGuard",
+     "durationMs",
+     "grounding",
+     "groundingMode",
+     "groundingSelfHealed",
+     "knowledgeHits",
+     "model",
+     "noReply",
+     "plainSpeak",
+     "prefixHash",
+     "providerThreadId",
+     "rawText",
+     "replyToTargetId",
+     "responseEconomy",
+     "responseId",
+     "streamHeld",
+     "style",
+     "text",
+     "threadReused",
+     "toolMode",
+     "toolTraces",
+     "traceId",
+     "turnBudget",
+     "turnClassification",
+     "usage",
+     "voiceMeta"
+    ],
+    "text": "Found it.",
+    "toolTraces": [
+     {
+      "arguments": {
+       "q": "plan"
+      },
+      "id": "call_1",
+      "name": "lookup",
+      "result": {
+       "confirmation": null,
+       "decision": "allow",
+       "executed": true,
+       "mediaItems": [],
+       "ok": true,
+       "output": {
+        "found": true,
+        "q": "plan"
+       },
+       "policy": "auto",
+       "tier": "read_only",
+       "trustedOutput": true
+      },
+      "round": 0
+     }
+    ],
+    "usage": {
+     "cachedInputTokens": 700,
+     "model": "scripted-1",
+     "outputTokens": 60,
+     "providerTotalTokens": 2460,
+     "rounds": [
+      {
+       "cachedInputTokens": 0,
+       "kind": "loop",
+       "model": "scripted-1",
+       "outputTokens": 20,
+       "providerTotalTokens": 820,
+       "round": 0,
+       "uncachedInputTokens": 800,
+       "usdMicros": 90
+      },
+      {
+       "cachedInputTokens": 700,
+       "kind": "loop",
+       "model": "scripted-1",
+       "outputTokens": 40,
+       "providerTotalTokens": 1640,
+       "round": 1,
+       "uncachedInputTokens": 900,
+       "usdMicros": 117
+      }
+     ],
+     "uncachedInputTokens": 1700,
+     "usdMicros": 207
+    }
+   }
+  },
+  "chat_budget_exceeded": {
+   "first": {
+    "error": null,
+    "text": "spent"
+   },
+   "modelCallCount": 1,
+   "second": {
+    "$threw": "BUDGET_EXCEEDED"
+   }
+  },
+  "governor_and_tracker": {
+   "alerts": [
+    {
+     "bucket": null,
+     "capUsd": 1,
+     "day": "2026-01-15",
+     "month": "2026-01",
+     "period": "daily",
+     "reached": true,
+     "source": "local",
+     "spentUsd": 1.2,
+     "thresholdPct": 80,
+     "topConversations": [
+      {
+       "conversationId": "c1",
+       "usd": 1.2
+      }
+     ]
+    },
+    {
+     "bucket": null,
+     "capUsd": 1,
+     "day": "2026-01-15",
+     "month": "2026-01",
+     "period": "daily",
+     "reached": true,
+     "source": "local",
+     "spentUsd": 1.2,
+     "thresholdPct": 100,
+     "topConversations": [
+      {
+       "conversationId": "c1",
+       "usd": 1.2
+      }
+     ]
+    },
+    {
+     "bucket": "background",
+     "capUsd": 0.2,
+     "day": "2026-01-15",
+     "month": "2026-01",
+     "period": "bucket",
+     "reached": true,
+     "source": "local",
+     "spentUsd": 0.6,
+     "thresholdPct": 80,
+     "topConversations": [
+      {
+       "conversationId": "c1",
+       "usd": 1.2
+      }
+     ]
+    },
+    {
+     "bucket": "background",
+     "capUsd": 0.2,
+     "day": "2026-01-15",
+     "month": "2026-01",
+     "period": "bucket",
+     "reached": true,
+     "source": "local",
+     "spentUsd": 0.6,
+     "thresholdPct": 100,
+     "topConversations": [
+      {
+       "conversationId": "c1",
+       "usd": 1.2
+      }
+     ]
+    }
+   ],
+   "methods": [
+    "checkBeforeCall",
+    "createTurnTracker",
+    "getSnapshot",
+    "recordUsage",
+    "syncExternalInvoice"
+   ],
+   "sequence": [
+    {
+     "check": {
+      "bucket": "interactive",
+      "estimatedCallUsd": 0.15,
+      "ok": true
+     },
+     "i": 0
+    },
+    {
+     "i": 0,
+     "record": {
+      "alertsTriggered": [],
+      "bucket": "interactive",
+      "bucketDailyUsd": 0.6,
+      "convDailyUsd": 0.6,
+      "dailyTotalUsd": 0.6,
+      "effectiveDailyUsd": 0.6,
+      "effectiveMonthlyUsd": 0.6,
+      "monthlyTotalUsd": 0.6,
+      "usd": 0.6
+     }
+    },
+    {
+     "check": {
+      "actual": 0.6,
+      "estimatedCallUsd": 0.15,
+      "limit": 0.5,
+      "ok": false,
+      "reason": "budget_conversation_daily_usd_exceeded"
+     },
+     "i": 1
+    },
+    {
+     "i": 1,
+     "record": {
+      "alertsTriggered": [
+       {
+        "bucket": null,
+        "capUsd": 1,
+        "day": "2026-01-15",
+        "month": "2026-01",
+        "period": "daily",
+        "reached": true,
+        "source": "local",
+        "spentUsd": 1.2,
+        "thresholdPct": 80,
+        "topConversations": [
+         {
+          "conversationId": "c1",
+          "usd": 1.2
+         }
+        ]
+       },
+       {
+        "bucket": null,
+        "capUsd": 1,
+        "day": "2026-01-15",
+        "month": "2026-01",
+        "period": "daily",
+        "reached": true,
+        "source": "local",
+        "spentUsd": 1.2,
+        "thresholdPct": 100,
+        "topConversations": [
+         {
+          "conversationId": "c1",
+          "usd": 1.2
+         }
+        ]
+       },
+       {
+        "bucket": "background",
+        "capUsd": 0.2,
+        "day": "2026-01-15",
+        "month": "2026-01",
+        "period": "bucket",
+        "reached": true,
+        "source": "local",
+        "spentUsd": 0.6,
+        "thresholdPct": 80,
+        "topConversations": [
+         {
+          "conversationId": "c1",
+          "usd": 1.2
+         }
+        ]
+       },
+       {
+        "bucket": "background",
+        "capUsd": 0.2,
+        "day": "2026-01-15",
+        "month": "2026-01",
+        "period": "bucket",
+        "reached": true,
+        "source": "local",
+        "spentUsd": 0.6,
+        "thresholdPct": 100,
+        "topConversations": [
+         {
+          "conversationId": "c1",
+          "usd": 1.2
+         }
+        ]
+       }
+      ],
+      "bucket": "background",
+      "bucketDailyUsd": 0.6,
+      "convDailyUsd": 1.2,
+      "dailyTotalUsd": 1.2,
+      "effectiveDailyUsd": 1.2,
+      "effectiveMonthlyUsd": 1.2,
+      "monthlyTotalUsd": 1.2,
+      "usd": 0.6
+     }
+    },
+    {
+     "check": {
+      "actual": 1.2,
+      "estimatedCallUsd": 0.15,
+      "limit": 1,
+      "ok": false,
+      "reason": "budget_daily_usd_exceeded"
+     },
+     "i": 2
+    },
+    {
+     "i": 2,
+     "record": {
+      "alertsTriggered": [],
+      "bucket": "interactive",
+      "bucketDailyUsd": 1.2,
+      "convDailyUsd": 1.7999999999999998,
+      "dailyTotalUsd": 1.7999999999999998,
+      "effectiveDailyUsd": 1.7999999999999998,
+      "effectiveMonthlyUsd": 1.7999999999999998,
+      "monthlyTotalUsd": 1.7999999999999998,
+      "usd": 0.6
+     }
+    },
+    {
+     "check": {
+      "actual": 0.6,
+      "bucket": "background",
+      "estimatedCallUsd": 0.15,
+      "limit": 0.2,
+      "ok": false,
+      "reason": "budget_bucket_daily_usd_exceeded"
+     },
+     "i": 3
+    },
+    {
+     "i": 3,
+     "record": {
+      "alertsTriggered": [],
+      "bucket": "background",
+      "bucketDailyUsd": 1.2,
+      "convDailyUsd": 2.4,
+      "dailyTotalUsd": 2.4,
+      "effectiveDailyUsd": 2.4,
+      "effectiveMonthlyUsd": 2.4,
+      "monthlyTotalUsd": 2.4,
+      "usd": 0.6
+     }
+    },
+    {
+     "check": {
+      "actual": 2.4,
+      "estimatedCallUsd": 0.15,
+      "limit": 1,
+      "ok": false,
+      "reason": "budget_daily_usd_exceeded"
+     },
+     "i": 4
+    },
+    {
+     "i": 4,
+     "record": {
+      "alertsTriggered": [],
+      "bucket": "interactive",
+      "bucketDailyUsd": 1.7999999999999998,
+      "convDailyUsd": 3,
+      "dailyTotalUsd": 3,
+      "effectiveDailyUsd": 3,
+      "effectiveMonthlyUsd": 3,
+      "monthlyTotalUsd": 3,
+      "usd": 0.6
+     }
+    },
+    {
+     "check": {
+      "actual": 1.2,
+      "bucket": "background",
+      "estimatedCallUsd": 0.15,
+      "limit": 0.2,
+      "ok": false,
+      "reason": "budget_bucket_daily_usd_exceeded"
+     },
+     "i": 5
+    },
+    {
+     "i": 5,
+     "record": {
+      "alertsTriggered": [],
+      "bucket": "background",
+      "bucketDailyUsd": 1.7999999999999998,
+      "convDailyUsd": 3.6,
+      "dailyTotalUsd": 3.6,
+      "effectiveDailyUsd": 3.6,
+      "effectiveMonthlyUsd": 3.6,
+      "monthlyTotalUsd": 3.6,
+      "usd": 0.6
+     }
+    }
+   ],
+   "snapshot": {
+    "byBucket": {
+     "background": 1.7999999999999998,
+     "interactive": 1.7999999999999998
+    },
+    "byConv": {
+     "c1": 3.6
+    },
+    "day": "2026-01-15",
+    "effectiveDailyUsd": 3.6,
+    "monthly": {
+     "byBucket": {
+      "background": 1.7999999999999998,
+      "interactive": 1.7999999999999998
+     },
+     "effectiveMonthlyUsd": 3.6,
+     "month": "2026-01",
+     "totalUsd": 3.6
+    },
+    "reconciled": {
+     "day": null,
+     "dayUsd": 0,
+     "month": null,
+     "monthUsd": 0,
+     "orgMonthUsd": null,
+     "syncedAt": null
+    },
+    "totalUsd": 3.6
+   },
+   "stateFile": {
+    "alertsSent": {
+     "bucket:background:2026-01-15:100": "<ts>",
+     "bucket:background:2026-01-15:80": "<ts>",
+     "daily:2026-01-15:100": "<ts>",
+     "daily:2026-01-15:80": "<ts>"
+    },
+    "byBucket": {
+     "background": 1.7999999999999998,
+     "interactive": 1.7999999999999998
+    },
+    "byConv": {
+     "c1": 3.6
+    },
+    "day": "2026-01-15",
+    "monthly": {
+     "byBucket": {
+      "background": 1.7999999999999998,
+      "interactive": 1.7999999999999998
+     },
+     "month": "2026-01",
+     "totalUsd": 3.6
+    },
+    "reconciled": {
+     "day": null,
+     "dayUsd": 0,
+     "month": null,
+     "monthUsd": 0,
+     "orgMonthUsd": null,
+     "syncedAt": null
+    },
+    "totalUsd": 3.6
+   },
+   "trackerAfter": [
+    {
+     "ok": true
+    },
+    {
+     "ok": true
+    },
+    {
+     "ok": true
+    },
+    {
+     "consecutiveErrors": 4,
+     "ok": false,
+     "reason": "circuit_breaker_consecutive_tool_errors"
+    },
+    {
+     "consecutiveErrors": 5,
+     "ok": false,
+     "reason": "circuit_breaker_consecutive_tool_errors"
+    }
+   ],
+   "trackerBefore": [
+    {
+     "count": 1,
+     "ok": true
+    },
+    {
+     "count": 2,
+     "ok": true
+    },
+    {
+     "count": 3,
+     "ok": true
+    },
+    {
+     "ok": false,
+     "reason": "circuit_breaker_identical_tool_repeat_loop",
+     "repeats": 4,
+     "tool": "lookup"
+    },
+    {
+     "ok": false,
+     "reason": "circuit_breaker_identical_tool_repeat_loop",
+     "repeats": 5,
+     "tool": "lookup"
+    }
+   ],
+   "trackerMax": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false,
+    false
+   ]
+  },
+  "audit_chain": {
+   "append0": {
+    "decision": "allowed",
+    "hash": "<hash>",
+    "kind": "tool_call",
+    "ok": true,
+    "prevHash": "<hash>",
+    "seq": 1,
+    "tier": "read_only",
+    "tool": "lookup",
+    "traceId": "tr_<id>",
+    "ts": "<n>"
+   },
+   "append1": {
+    "decision": "allowed",
+    "hash": "<hash>",
+    "kind": "tool_call",
+    "ok": true,
+    "prevHash": "<hash>",
+    "seq": 2,
+    "tier": "read_only",
+    "tool": "lookup",
+    "traceId": "tr_<id>",
+    "ts": "<n>"
+   },
+   "append2": {
+    "decision": "allowed",
+    "hash": "<hash>",
+    "kind": "tool_call",
+    "ok": true,
+    "prevHash": "<hash>",
+    "seq": 3,
+    "tier": "read_only",
+    "tool": "lookup",
+    "traceId": "tr_<id>",
+    "ts": "<n>"
+   },
+   "methods": [
+    "append",
+    "count",
+    "filePath",
+    "lastHash"
+   ],
+   "rows": [
+    {
+     "decision": "allowed",
+     "hash": "<hash>",
+     "kind": "tool_call",
+     "ok": true,
+     "prevHash": "<hash>",
+     "seq": 1,
+     "tier": "read_only",
+     "tool": "lookup",
+     "traceId": "tr_<id>",
+     "ts": "<n>"
+    },
+    {
+     "decision": "allowed",
+     "hash": "<hash>",
+     "kind": "tool_call",
+     "ok": true,
+     "prevHash": "<hash>",
+     "seq": 2,
+     "tier": "read_only",
+     "tool": "lookup",
+     "traceId": "tr_<id>",
+     "ts": "<n>"
+    },
+    {
+     "decision": "allowed",
+     "hash": "<hash>",
+     "kind": "tool_call",
+     "ok": true,
+     "prevHash": "<hash>",
+     "seq": 3,
+     "tier": "read_only",
+     "tool": "lookup",
+     "traceId": "tr_<id>",
+     "ts": "<n>"
+    }
+   ],
+   "verify": {
+    "count": 3,
+    "errors": [],
+    "ok": true
+   }
+  },
+  "promotion_without_report": {
+   "binding": {
+    "activePack": {
+     "agentName": "helper",
+     "packDir": "<tmp>/packs/helper/1.1.0",
+     "packId": "helper",
+     "sha256": "<hash>",
+     "stateSchemaVersion": 1,
+     "version": "1.1.0"
+    },
+    "createdAt": "<ts>",
+    "deploymentId": "d",
+    "epoch": 1,
+    "previousPack": {
+     "agentName": "helper",
+     "packDir": "<tmp>/packs/helper/1.0.0",
+     "packId": "helper",
+     "sha256": "<hash>",
+     "stateSchemaVersion": 1,
+     "version": "1.0.0"
+    },
+    "schema": "scroll-workspace-binding/v1",
+    "stateSchemaVersion": 1,
+    "tenantId": "t",
+    "updatedAt": "<ts>"
+   },
+   "gateDocs": [
+    {
+     "doc": {
+      "candidateId": "pack-helper-1.1.0-d8516b9e",
+      "fileCount": 9,
+      "manifestId": "rb-<ts>-<id>",
+      "previousManifest": {
+       "candidateId": "pack-helper-1.0.0-5f4e7ad9",
+       "manifestId": "rb-<ts>-<id>",
+       "promotedAt": "<ts>",
+       "sha256": "<hash>",
+       "snapshotDir": "<tmp>/packs/helper/1.0.0"
+      },
+      "promotedAt": "<ts>",
+      "rolledBackFrom": "pack-helper-1.0.0-5f4e7ad9",
+      "schema": "scroll-active-manifest/v1",
+      "sha256": "<hash>",
+      "snapshotDir": "<tmp>/packs/helper/1.1.0"
+     },
+     "f": "promotions/active_manifest.json"
+    },
+    {
+     "doc": {
+      "candidateId": "pack-helper-1.0.0-5f4e7ad9",
+      "createdAt": "<ts>",
+      "fileCount": 9,
+      "gate": {
+       "checkedAt": "<n>",
+       "evalSummary": {
+        "ok": true,
+        "p0PassRate": null,
+        "passRate": 1,
+        "passed": 1,
+        "regressions": 0,
+        "total": 1
+       },
+       "mutationSummary": null,
+       "ok": true,
+       "reasons": []
+      },
+      "metadata": {
+       "packId": "helper",
+       "stateSchemaVersion": 1,
+       "version": "1.0.0"
+      },
+      "promotedAt": "<ts>",
+      "schema": "scroll-promotion-candidate/v1",
+      "sha256": "<hash>",
+      "shadow": null,
+      "snapshotDir": "<tmp>/packs/helper/1.0.0",
+      "status": "promoted",
+      "totalBytes": 9075,
+      "updatedAt": "<ts>"
+     },
+     "f": "promotions/candidates/pack-helper-1.0.0-5f4e7ad9.json"
+    },
+    {
+     "doc": {
+      "candidateId": "pack-helper-1.1.0-d8516b9e",
+      "createdAt": "<ts>",
+      "fileCount": 9,
+      "gate": {
+       "checkedAt": "<n>",
+       "evalSummary": {
+        "ok": true,
+        "p0PassRate": null,
+        "passRate": 1,
+        "passed": 1,
+        "regressions": 0,
+        "total": 1
+       },
+       "mutationSummary": null,
+       "ok": true,
+       "reasons": []
+      },
+      "metadata": {
+       "packId": "helper",
+       "stateSchemaVersion": 1,
+       "version": "1.1.0"
+      },
+      "promotedAt": "<ts>",
+      "schema": "scroll-promotion-candidate/v1",
+      "sha256": "<hash>",
+      "shadow": null,
+      "snapshotDir": "<tmp>/packs/helper/1.1.0",
+      "status": "promoted",
+      "totalBytes": 9075,
+      "updatedAt": "<ts>"
+     },
+     "f": "promotions/candidates/pack-helper-1.1.0-d8516b9e.json"
+    }
+   ],
+   "rollback1": {
+    "activePack": {
+     "agentName": "helper",
+     "packDir": "<tmp>/packs/helper/1.0.0",
+     "packId": "helper",
+     "sha256": "<hash>",
+     "stateSchemaVersion": 1,
+     "version": "1.0.0"
+    },
+    "durationMs": "<n>",
+    "ok": true,
+    "rolledBackFrom": {
+     "agentName": "helper",
+     "packDir": "<tmp>/packs/helper/1.1.0",
+     "packId": "helper",
+     "sha256": "<hash>",
+     "stateSchemaVersion": 1,
+     "version": "1.1.0"
+    }
+   },
+   "rollback2": {
+    "activePack": {
+     "agentName": "helper",
+     "packDir": "<tmp>/packs/helper/1.1.0",
+     "packId": "helper",
+     "sha256": "<hash>",
+     "stateSchemaVersion": 1,
+     "version": "1.1.0"
+    },
+    "durationMs": "<n>",
+    "ok": true,
+    "rolledBackFrom": {
+     "agentName": "helper",
+     "packDir": "<tmp>/packs/helper/1.0.0",
+     "packId": "helper",
+     "sha256": "<hash>",
+     "stateSchemaVersion": 1,
+     "version": "1.0.0"
+    }
+   },
+   "runtimeTree": [
+    "promotions/active_manifest.json",
+    "promotions/candidates/pack-helper-1.0.0-5f4e7ad9.json",
+    "promotions/candidates/pack-helper-1.1.0-d8516b9e.json",
+    "promotions/history.jsonl"
+   ],
+   "switchNoReport": {
+    "activePack": {
+     "agentName": "helper",
+     "packDir": "<tmp>/packs/helper/1.1.0",
+     "packId": "helper",
+     "sha256": "<hash>",
+     "stateSchemaVersion": 1,
+     "version": "1.1.0"
+    },
+    "backupDir": null,
+    "ok": true,
+    "previousPack": {
+     "agentName": "helper",
+     "packDir": "<tmp>/packs/helper/1.0.0",
+     "packId": "helper",
+     "sha256": "<hash>",
+     "stateSchemaVersion": 1,
+     "version": "1.0.0"
+    }
+   }
+  },
+  "scheduler_pause_tick": {
+   "addAt": {
+    "agentName": null,
+    "at": "<ts>",
+    "budgetBucket": "background",
+    "consecutiveFailures": 0,
+    "createdAt": "<ts>",
+    "cron": null,
+    "dailyDateKey": null,
+    "dailyProbeRuns": 0,
+    "dailyRuns": 0,
+    "deferOnFocus": false,
+    "deliveryMode": "direct",
+    "enabled": true,
+    "everyMs": null,
+    "id": "once",
+    "lastCheckedAt": null,
+    "lastError": null,
+    "lastMinuteKey": null,
+    "lastRunAt": null,
+    "lastSkipReason": null,
+    "lastStatus": null,
+    "llmRuns": 0,
+    "maxDailyRuns": 24,
+    "maxRetries": 3,
+    "metadata": {},
+    "name": "Scheduled job",
+    "ownerId": null,
+    "precheckKey": null,
+    "probeRuns": 0,
+    "prompt": "once",
+    "retryAt": null,
+    "serviceTier": "standard",
+    "targetChatId": null,
+    "tz": "UTC",
+    "updatedAt": "<ts>"
+   },
+   "addEvery": {
+    "agentName": null,
+    "at": null,
+    "budgetBucket": "background",
+    "consecutiveFailures": 0,
+    "createdAt": "<ts>",
+    "cron": null,
+    "dailyDateKey": null,
+    "dailyProbeRuns": 0,
+    "dailyRuns": 0,
+    "deferOnFocus": false,
+    "deliveryMode": "direct",
+    "enabled": true,
+    "everyMs": 60000,
+    "id": "every-min",
+    "lastCheckedAt": null,
+    "lastError": null,
+    "lastMinuteKey": null,
+    "lastRunAt": null,
+    "lastSkipReason": null,
+    "lastStatus": null,
+    "llmRuns": 0,
+    "maxDailyRuns": 24,
+    "maxRetries": 3,
+    "metadata": {},
+    "name": "Scheduled job",
+    "ownerId": null,
+    "precheckKey": null,
+    "probeRuns": 0,
+    "prompt": "ping",
+    "retryAt": null,
+    "serviceTier": "standard",
+    "targetChatId": null,
+    "tz": "UTC",
+    "updatedAt": "<ts>"
+   },
+   "fired": [
+    "every-min",
+    "once"
+   ],
+   "list": [
+    {
+     "agentName": null,
+     "at": null,
+     "budgetBucket": "background",
+     "consecutiveFailures": 0,
+     "createdAt": "<ts>",
+     "cron": null,
+     "dailyDateKey": "2026-01-15",
+     "dailyProbeRuns": 0,
+     "dailyRuns": 1,
+     "deferOnFocus": false,
+     "deliveryMode": "direct",
+     "enabled": true,
+     "everyMs": 60000,
+     "id": "every-min",
+     "lastCheckedAt": "<ts>",
+     "lastError": null,
+     "lastMinuteKey": "<ts>",
+     "lastRunAt": "<ts>",
+     "lastSkipReason": null,
+     "lastStatus": "ok",
+     "llmRuns": 1,
+     "maxDailyRuns": 24,
+     "maxRetries": 3,
+     "metadata": {},
+     "name": "Scheduled job",
+     "ownerId": null,
+     "precheckKey": null,
+     "probeRuns": 0,
+     "prompt": "ping",
+     "retryAt": null,
+     "serviceTier": "standard",
+     "targetChatId": null,
+     "tz": "UTC",
+     "updatedAt": "<ts>"
+    },
+    {
+     "agentName": null,
+     "at": "<ts>",
+     "budgetBucket": "background",
+     "consecutiveFailures": 0,
+     "createdAt": "<ts>",
+     "cron": null,
+     "dailyDateKey": "2026-01-15",
+     "dailyProbeRuns": 0,
+     "dailyRuns": 1,
+     "deferOnFocus": false,
+     "deliveryMode": "direct",
+     "enabled": false,
+     "everyMs": null,
+     "id": "once",
+     "lastCheckedAt": "<ts>",
+     "lastError": null,
+     "lastMinuteKey": "<ts>",
+     "lastRunAt": "<ts>",
+     "lastSkipReason": null,
+     "lastStatus": "ok",
+     "llmRuns": 1,
+     "maxDailyRuns": 24,
+     "maxRetries": 3,
+     "metadata": {},
+     "name": "Scheduled job",
+     "ownerId": null,
+     "precheckKey": null,
+     "probeRuns": 0,
+     "prompt": "once",
+     "retryAt": null,
+     "serviceTier": "standard",
+     "targetChatId": null,
+     "tz": "UTC",
+     "updatedAt": "<ts>"
+    }
+   ],
+   "methods": [
+    "addJob",
+    "canManageJob",
+    "filePath",
+    "getJob",
+    "isJobDue",
+    "listJobs",
+    "paused",
+    "registerPrecheck",
+    "removeJob",
+    "setPaused",
+    "start",
+    "stop",
+    "tick",
+    "updateJob"
+   ],
+   "pause": {
+    "paused": true
+   },
+   "tick1": {
+    "paused": false,
+    "skipped": [],
+    "triggered": [
+     {
+      "budgetBucket": "background",
+      "deferOnFocus": false,
+      "deliveryMode": "direct",
+      "jobId": "every-min",
+      "llmRuns": 1,
+      "ok": true,
+      "output": {
+       "ok": true
+      },
+      "serviceTier": "standard"
+     },
+     {
+      "budgetBucket": "background",
+      "deferOnFocus": false,
+      "deliveryMode": "direct",
+      "jobId": "once",
+      "llmRuns": 1,
+      "ok": true,
+      "output": {
+       "ok": true
+      },
+      "serviceTier": "standard"
+     }
+    ]
+   },
+   "tick2": {
+    "paused": true,
+    "skipped": [],
+    "triggered": []
+   }
+  },
+  "durable_job_lifecycle": {
+   "claim": {
+    "claimedEventIds": [],
+    "effectiveAuthority": {
+     "allowed": true,
+     "code": "OK",
+     "effectiveTools": [],
+     "forbidCaptchaHandoff": false,
+     "forbidSecrets": false,
+     "isGroup": false
+    },
+    "inboxEvents": [],
+    "job": {
+     "agentId": "a1",
+     "audienceRoom": {
+      "bindingId": null,
+      "channel": "web",
+      "chatId": "c1",
+      "isGroup": false,
+      "locale": null,
+      "rootMessageId": null,
+      "threadId": null
+     },
+     "authority": {
+      "expiresAtMs": null,
+      "policySnapshot": {},
+      "specHash": null,
+      "ticketId": null,
+      "toolScope": []
+     },
+     "budget": {
+      "consecutiveFailures": 0,
+      "dailyDateKey": "2026-01-15",
+      "expiresAtMs": 1769050801000,
+      "horizonDays": 7,
+      "implicitYields": 0,
+      "maxActiveMinutes": 60,
+      "maxConsecutiveFailures": 3,
+      "maxImplicitYields": 2,
+      "maxRestartsPerSlice": 2,
+      "maxSlices": 5,
+      "maxSlicesPerDay": 20,
+      "maxUsd": 1,
+      "maxUsdPerDay": 1,
+      "reservedUsd": 0,
+      "restartsForCurrentSlice": 0,
+      "statutoryEscalationTarget": null,
+      "statutoryLock": false,
+      "usedActiveMinutes": 0,
+      "usedSlices": 1,
+      "usedSlicesToday": 1,
+      "usedUsd": 0,
+      "usedUsdToday": 0
+     },
+     "cancelRequested": false,
+     "checkpoint": {
+      "artifactRefs": [],
+      "doneCriteria": [
+       "report_sent"
+      ],
+      "immutableGoal": "Prepare the weekly report",
+      "lastObservedAtMs": null,
+      "lastWokeAtMs": 1768446003000,
+      "milestone": "queued",
+      "nextAction": "Prepare the weekly report",
+      "progressSummary": "",
+      "reacquireAnchors": null,
+      "state": {},
+      "version": 0,
+      "workLedger": [
+       "[GOAL] Prepare the weekly report"
+      ]
+     },
+     "createdAt": "<ts>",
+     "createdAtMs": 1768446001000,
+     "effectIntents": {},
+     "eventInbox": [],
+     "intentRev": 1,
+     "jobEpoch": 1,
+     "jobId": "job_<id>",
+     "lastProgressPushAtMs": null,
+     "lease": {
+      "acquiredAtMs": 1768446003000,
+      "claimedEventIds": [],
+      "expiresAt": "<ts>",
+      "expiresAtMs": 1768446063000,
+      "leaseToken": "<hash>",
+      "ownerId": "w1"
+     },
+     "origin": {
+      "dedupeKey": "k1",
+      "refId": "r1",
+      "type": "explicit_tool"
+     },
+     "pauseRequested": false,
+     "pausedByRole": null,
+     "pausedReason": null,
+     "principals": {
+      "approver": null,
+      "ownerIds": [
+       "u1"
+      ],
+      "requester": {
+       "externalId": null,
+       "name": "U",
+       "principalId": "u1"
+      }
+     },
+     "revision": 2,
+     "schema": "scroll-job/v1",
+     "status": "running",
+     "statusCardMessageId": null,
+     "steeringPending": [],
+     "tempoTier": "micro",
+     "tenantId": "t1",
+     "updatedAt": "<ts>",
+     "updatedAtMs": 1768446003000,
+     "waitGeneration": 0,
+     "waitingFor": null,
+     "wake": {
+      "etaMs": null,
+      "negativeProbes": 0,
+      "nextReviewAt": "<ts>",
+      "nextReviewAtMs": 1768446001000,
+      "probeArgs": null,
+      "probeName": null,
+      "slaDeadlineMs": null,
+      "wakeOn": []
+     },
+     "workspaceId": "t1"
+    },
+    "jobEpoch": 1,
+    "leaseToken": "<hash>",
+    "ok": true,
+    "pendingSteer": [],
+    "revision": 2
+   },
+   "completeMet": {
+    "job": {
+     "agentId": "a1",
+     "audienceRoom": {
+      "bindingId": null,
+      "channel": "web",
+      "chatId": "c1",
+      "isGroup": false,
+      "locale": null,
+      "rootMessageId": null,
+      "threadId": null
+     },
+     "authority": {
+      "expiresAtMs": null,
+      "policySnapshot": {},
+      "specHash": null,
+      "ticketId": null,
+      "toolScope": []
+     },
+     "budget": {
+      "consecutiveFailures": 0,
+      "dailyDateKey": "2026-01-15",
+      "expiresAtMs": 1769050801000,
+      "horizonDays": 7,
+      "implicitYields": 0,
+      "maxActiveMinutes": 60,
+      "maxConsecutiveFailures": 3,
+      "maxImplicitYields": 2,
+      "maxRestartsPerSlice": 2,
+      "maxSlices": 5,
+      "maxSlicesPerDay": 20,
+      "maxUsd": 1,
+      "maxUsdPerDay": 1,
+      "reservedUsd": 0,
+      "restartsForCurrentSlice": 0,
+      "statutoryEscalationTarget": null,
+      "statutoryLock": false,
+      "usedActiveMinutes": 0,
+      "usedSlices": 1,
+      "usedSlicesToday": 1,
+      "usedUsd": 0,
+      "usedUsdToday": 0
+     },
+     "cancelRequested": false,
+     "checkpoint": {
+      "artifactRefs": [],
+      "doneCriteria": [
+       "report_sent"
+      ],
+      "immutableGoal": "Prepare the weekly report",
+      "lastObservedAtMs": null,
+      "lastWokeAtMs": 1768446003000,
+      "milestone": "queued",
+      "nextAction": "Prepare the weekly report",
+      "progressSummary": "",
+      "reacquireAnchors": null,
+      "state": {},
+      "version": 0,
+      "workLedger": [
+       "[GOAL] Prepare the weekly report"
+      ]
+     },
+     "createdAt": "<ts>",
+     "createdAtMs": 1768446001000,
+     "effectIntents": {},
+     "eventInbox": [],
+     "finalReport": {
+      "completedAt": "<ts>",
+      "deliverables": [
+       "sent"
+      ],
+      "summary": "done",
+      "verifiedCriteria": [
+       "report_sent"
+      ]
+     },
+     "intentRev": 1,
+     "jobEpoch": 1,
+     "jobId": "job_<id>",
+     "lastProgressPushAtMs": null,
+     "lease": null,
+     "origin": {
+      "dedupeKey": "k1",
+      "refId": "r1",
+      "type": "explicit_tool"
+     },
+     "pauseRequested": false,
+     "pausedByRole": null,
+     "pausedReason": null,
+     "principals": {
+      "approver": null,
+      "ownerIds": [
+       "u1"
+      ],
+      "requester": {
+       "externalId": null,
+       "name": "U",
+       "principalId": "u1"
+      }
+     },
+     "revision": 3,
+     "schema": "scroll-job/v1",
+     "status": "completed",
+     "statusCardMessageId": null,
+     "steeringPending": [],
+     "tempoTier": "micro",
+     "tenantId": "t1",
+     "updatedAt": "<ts>",
+     "updatedAtMs": 1768446005000,
+     "waitGeneration": 0,
+     "waitingFor": null,
+     "wake": {
+      "etaMs": null,
+      "negativeProbes": 0,
+      "nextReviewAt": null,
+      "nextReviewAtMs": null,
+      "probeArgs": null,
+      "probeName": null,
+      "slaDeadlineMs": null,
+      "wakeOn": []
+     },
+     "workspaceId": "t1"
+    },
+    "ok": true
+   },
+   "completeUnmet": {
+    "code": "DONE_CRITERIA_UNMET",
+    "missingCriteria": [
+     "report_sent"
+    ],
+    "ok": false,
+    "reason": "Cannot complete job; unmet doneCriteria: report_sent"
+   },
+   "create": {
+    "deduplicated": false,
+    "job": {
+     "agentId": "a1",
+     "audienceRoom": {
+      "bindingId": null,
+      "channel": "web",
+      "chatId": "c1",
+      "isGroup": false,
+      "locale": null,
+      "rootMessageId": null,
+      "threadId": null
+     },
+     "authority": {
+      "expiresAtMs": null,
+      "policySnapshot": {},
+      "specHash": null,
+      "ticketId": null,
+      "toolScope": []
+     },
+     "budget": {
+      "consecutiveFailures": 0,
+      "dailyDateKey": "2026-01-15",
+      "expiresAtMs": 1769050801000,
+      "horizonDays": 7,
+      "implicitYields": 0,
+      "maxActiveMinutes": 60,
+      "maxConsecutiveFailures": 3,
+      "maxImplicitYields": 2,
+      "maxRestartsPerSlice": 2,
+      "maxSlices": 5,
+      "maxSlicesPerDay": 20,
+      "maxUsd": 1,
+      "maxUsdPerDay": 1,
+      "reservedUsd": 0,
+      "restartsForCurrentSlice": 0,
+      "statutoryEscalationTarget": null,
+      "statutoryLock": false,
+      "usedActiveMinutes": 0,
+      "usedSlices": 0,
+      "usedSlicesToday": 0,
+      "usedUsd": 0,
+      "usedUsdToday": 0
+     },
+     "cancelRequested": false,
+     "checkpoint": {
+      "artifactRefs": [],
+      "doneCriteria": [
+       "report_sent"
+      ],
+      "immutableGoal": "Prepare the weekly report",
+      "lastObservedAtMs": null,
+      "lastWokeAtMs": null,
+      "milestone": "queued",
+      "nextAction": "Prepare the weekly report",
+      "progressSummary": "",
+      "reacquireAnchors": null,
+      "state": {},
+      "version": 0,
+      "workLedger": [
+       "[GOAL] Prepare the weekly report"
+      ]
+     },
+     "createdAt": "<ts>",
+     "createdAtMs": 1768446001000,
+     "effectIntents": {},
+     "eventInbox": [],
+     "intentRev": 1,
+     "jobEpoch": 0,
+     "jobId": "job_<id>",
+     "lastProgressPushAtMs": null,
+     "lease": null,
+     "origin": {
+      "dedupeKey": "k1",
+      "refId": "r1",
+      "type": "explicit_tool"
+     },
+     "pauseRequested": false,
+     "pausedByRole": null,
+     "pausedReason": null,
+     "principals": {
+      "approver": null,
+      "ownerIds": [
+       "u1"
+      ],
+      "requester": {
+       "externalId": null,
+       "name": "U",
+       "principalId": "u1"
+      }
+     },
+     "revision": 1,
+     "schema": "scroll-job/v1",
+     "status": "queued",
+     "statusCardMessageId": null,
+     "steeringPending": [],
+     "tempoTier": "micro",
+     "tenantId": "t1",
+     "updatedAt": "<ts>",
+     "updatedAtMs": 1768446001000,
+     "waitGeneration": 0,
+     "waitingFor": null,
+     "wake": {
+      "etaMs": null,
+      "negativeProbes": 0,
+      "nextReviewAt": "<ts>",
+      "nextReviewAtMs": 1768446001000,
+      "probeArgs": null,
+      "probeName": null,
+      "slaDeadlineMs": null,
+      "wakeOn": []
+     },
+     "workspaceId": "t1"
+    },
+    "ok": true
+   },
+   "dedupe": {
+    "deduplicated": true,
+    "job": {
+     "agentId": "a1",
+     "audienceRoom": {
+      "bindingId": null,
+      "channel": "web",
+      "chatId": "c1",
+      "isGroup": false,
+      "locale": null,
+      "rootMessageId": null,
+      "threadId": null
+     },
+     "authority": {
+      "expiresAtMs": null,
+      "policySnapshot": {},
+      "specHash": null,
+      "ticketId": null,
+      "toolScope": []
+     },
+     "budget": {
+      "consecutiveFailures": 0,
+      "dailyDateKey": "2026-01-15",
+      "expiresAtMs": 1769050801000,
+      "horizonDays": 7,
+      "implicitYields": 0,
+      "maxActiveMinutes": 60,
+      "maxConsecutiveFailures": 3,
+      "maxImplicitYields": 2,
+      "maxRestartsPerSlice": 2,
+      "maxSlices": 5,
+      "maxSlicesPerDay": 20,
+      "maxUsd": 1,
+      "maxUsdPerDay": 1,
+      "reservedUsd": 0,
+      "restartsForCurrentSlice": 0,
+      "statutoryEscalationTarget": null,
+      "statutoryLock": false,
+      "usedActiveMinutes": 0,
+      "usedSlices": 0,
+      "usedSlicesToday": 0,
+      "usedUsd": 0,
+      "usedUsdToday": 0
+     },
+     "cancelRequested": false,
+     "checkpoint": {
+      "artifactRefs": [],
+      "doneCriteria": [
+       "report_sent"
+      ],
+      "immutableGoal": "Prepare the weekly report",
+      "lastObservedAtMs": null,
+      "lastWokeAtMs": null,
+      "milestone": "queued",
+      "nextAction": "Prepare the weekly report",
+      "progressSummary": "",
+      "reacquireAnchors": null,
+      "state": {},
+      "version": 0,
+      "workLedger": [
+       "[GOAL] Prepare the weekly report"
+      ]
+     },
+     "createdAt": "<ts>",
+     "createdAtMs": 1768446001000,
+     "effectIntents": {},
+     "eventInbox": [],
+     "intentRev": 1,
+     "jobEpoch": 0,
+     "jobId": "job_<id>",
+     "lastProgressPushAtMs": null,
+     "lease": null,
+     "origin": {
+      "dedupeKey": "k1",
+      "refId": "r1",
+      "type": "explicit_tool"
+     },
+     "pauseRequested": false,
+     "pausedByRole": null,
+     "pausedReason": null,
+     "principals": {
+      "approver": null,
+      "ownerIds": [
+       "u1"
+      ],
+      "requester": {
+       "externalId": null,
+       "name": "U",
+       "principalId": "u1"
+      }
+     },
+     "revision": 1,
+     "schema": "scroll-job/v1",
+     "status": "queued",
+     "statusCardMessageId": null,
+     "steeringPending": [],
+     "tempoTier": "micro",
+     "tenantId": "t1",
+     "updatedAt": "<ts>",
+     "updatedAtMs": 1768446001000,
+     "waitGeneration": 0,
+     "waitingFor": null,
+     "wake": {
+      "etaMs": null,
+      "negativeProbes": 0,
+      "nextReviewAt": "<ts>",
+      "nextReviewAtMs": 1768446001000,
+      "probeArgs": null,
+      "probeName": null,
+      "slaDeadlineMs": null,
+      "wakeOn": []
+     },
+     "workspaceId": "t1"
+    },
+    "ok": true
+   },
+   "final": {
+    "agentId": "a1",
+    "audienceRoom": {
+     "bindingId": null,
+     "channel": "web",
+     "chatId": "c1",
+     "isGroup": false,
+     "locale": null,
+     "rootMessageId": null,
+     "threadId": null
+    },
+    "authority": {
+     "expiresAtMs": null,
+     "policySnapshot": {},
+     "specHash": null,
+     "ticketId": null,
+     "toolScope": []
+    },
+    "budget": {
+     "consecutiveFailures": 0,
+     "dailyDateKey": "2026-01-15",
+     "expiresAtMs": 1769050801000,
+     "horizonDays": 7,
+     "implicitYields": 0,
+     "maxActiveMinutes": 60,
+     "maxConsecutiveFailures": 3,
+     "maxImplicitYields": 2,
+     "maxRestartsPerSlice": 2,
+     "maxSlices": 5,
+     "maxSlicesPerDay": 20,
+     "maxUsd": 1,
+     "maxUsdPerDay": 1,
+     "reservedUsd": 0,
+     "restartsForCurrentSlice": 0,
+     "statutoryEscalationTarget": null,
+     "statutoryLock": false,
+     "usedActiveMinutes": 0,
+     "usedSlices": 1,
+     "usedSlicesToday": 1,
+     "usedUsd": 0,
+     "usedUsdToday": 0
+    },
+    "cancelRequested": false,
+    "checkpoint": {
+     "artifactRefs": [],
+     "doneCriteria": [
+      "report_sent"
+     ],
+     "immutableGoal": "Prepare the weekly report",
+     "lastObservedAtMs": null,
+     "lastWokeAtMs": 1768446003000,
+     "milestone": "queued",
+     "nextAction": "Prepare the weekly report",
+     "progressSummary": "",
+     "reacquireAnchors": null,
+     "state": {},
+     "version": 0,
+     "workLedger": [
+      "[GOAL] Prepare the weekly report"
+     ]
+    },
+    "createdAt": "<ts>",
+    "createdAtMs": 1768446001000,
+    "effectIntents": {},
+    "eventInbox": [],
+    "finalReport": {
+     "completedAt": "<ts>",
+     "deliverables": [
+      "sent"
+     ],
+     "summary": "done",
+     "verifiedCriteria": [
+      "report_sent"
+     ]
+    },
+    "intentRev": 1,
+    "jobEpoch": 1,
+    "jobId": "job_<id>",
+    "lastProgressPushAtMs": null,
+    "lease": null,
+    "origin": {
+     "dedupeKey": "k1",
+     "refId": "r1",
+     "type": "explicit_tool"
+    },
+    "pauseRequested": false,
+    "pausedByRole": null,
+    "pausedReason": null,
+    "principals": {
+     "approver": null,
+     "ownerIds": [
+      "u1"
+     ],
+     "requester": {
+      "externalId": null,
+      "name": "U",
+      "principalId": "u1"
+     }
+    },
+    "revision": 3,
+    "schema": "scroll-job/v1",
+    "status": "completed",
+    "statusCardMessageId": null,
+    "steeringPending": [],
+    "tempoTier": "micro",
+    "tenantId": "t1",
+    "updatedAt": "<ts>",
+    "updatedAtMs": 1768446005000,
+    "waitGeneration": 0,
+    "waitingFor": null,
+    "wake": {
+     "etaMs": null,
+     "negativeProbes": 0,
+     "nextReviewAt": null,
+     "nextReviewAtMs": null,
+     "probeArgs": null,
+     "probeName": null,
+     "slaDeadlineMs": null,
+     "wakeOn": []
+    },
+    "workspaceId": "t1"
+   }
+  },
+  "memory_gate_and_dream": {
+   "consolidate": {
+    "droppedSessions": 0,
+    "expired": 0,
+    "pinned": []
+   },
+   "dream": {
+    "ok": true,
+    "results": [
+     {
+      "id": "f_<id>",
+      "ok": true,
+      "superseded": null
+     },
+     {
+      "ok": false,
+      "reason": "bad_citation"
+     }
+    ]
+   },
+   "facts": {
+    "conflicts": [],
+    "facts": [
+     {
+      "about": "self",
+      "derived_from": [
+       "f_<id>"
+      ],
+      "id": "f_<id>",
+      "key": "pref.format",
+      "pinned": null,
+      "provenance": "derived",
+      "sensitivity": "normal",
+      "status": "active",
+      "ts": "<n>",
+      "value": "bullets"
+     },
+     {
+      "about": "self",
+      "evidence": {
+       "quote": "keep answers short",
+       "ref": "20260115T030002-web-<r4>#1"
+      },
+      "id": "f_<id>",
+      "key": "pref.reply",
+      "pinned": null,
+      "provenance": "stated",
+      "sensitivity": "normal",
+      "source_session": "20260115T030002-web-<r4>",
+      "status": "active",
+      "ts": "<n>",
+      "value": "short bullet answers"
+     }
+    ],
+    "forgotten": [],
+    "history": [],
+    "members": [],
+    "memberships": [],
+    "pinned": [],
+    "tombs": []
+   },
+   "methods": [
+    "addMember",
+    "appendTurn",
+    "assertToolPathAllowed",
+    "closeSession",
+    "consolidate",
+    "consolidateDigest",
+    "createSubject",
+    "dayOf",
+    "dream",
+    "edit",
+    "erase",
+    "exists",
+    "forget",
+    "fsck",
+    "gate",
+    "hmac",
+    "link",
+    "listReview",
+    "listSessions",
+    "meta",
+    "normalizeAlias",
+    "openSession",
+    "policy",
+    "promoteRecalled",
+    "propose",
+    "proposeToGroup",
+    "readJournal",
+    "readSession",
+    "rebuildDay",
+    "rebuildIndex",
+    "rebuildProfile",
+    "region",
+    "remember",
+    "removeMember",
+    "replayHash",
+    "resolve",
+    "resolveRef",
+    "resolveReview",
+    "root",
+    "scrubSubject",
+    "search",
+    "searchHybrid",
+    "searchRanked",
+    "setOpenLoops",
+    "snapshot",
+    "state",
+    "subjectDir",
+    "sweep",
+    "unlink"
+   ],
+   "rememberBadKey": {
+    "ok": false,
+    "reason": "unregistered_key"
+   },
+   "rememberNoQuote": {
+    "ok": false,
+    "reason": "no_verbatim_evidence"
+   },
+   "rememberOk": {
+    "id": "f_<id>",
+    "ok": true,
+    "superseded": null
+   },
+   "rememberSecret": {
+    "ok": false,
+    "reason": "never_store"
+   }
+  },
+  "eval_report_shape": {
+   "report": {
+    "keys": [
+     "cases",
+     "gradable",
+     "model",
+     "name",
+     "ok",
+     "passed",
+     "provider",
+     "recordHash",
+     "ts",
+     "ungraded"
+    ],
+    "ok": true,
+    "passRate": null,
+    "passed": 3,
+    "total": null,
+    "verdicts": [
+     "pass",
+     "pass",
+     "pass"
+    ]
+   }
+  }
+ }
+}
