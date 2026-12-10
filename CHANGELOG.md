@@ -28,6 +28,58 @@ a host sees the 2.32.2 behavior.
 - `test/v224-runtime-wiring-and-tg-media.test.mjs` existed but was never run by `npm test` or
   `npm run ci`. It is now part of both, and the regression net fails on any future orphan test.
 
+### Added (foundation)
+- **One trace id per turn (SPEC §18.5).** `handleTurn`, `runScheduledTick` and `sendTurn` accept
+  `traceId`; the host result, host telemetry row, session events, audit rows, every `toolTraces`
+  entry (which also gains `ts`), the `cron_tick` row and a durable job's `origin.traceId` carry
+  it. A supplied id is kept only when it is 1–128 characters of `[A-Za-z0-9._:-]`; otherwise a
+  fresh `tr_` id is used. New exports `newTraceId`, `normalizeTraceId`.
+- **One redaction module (SPEC §41.1).** `lib/redact.js` holds every rule as data:
+  `REDACTION_PROFILES` (the exact 2.32 rule sets), `createRedactor`, and a strict profile
+  (`redactText`, `redactValue`) plus `scanSensitive` for anything 2.33 persists or exports.
+  `redactTelemetry`, `redactTelemetryText`, `redactTicketText` and `redactTicketPayload` return
+  the same output as 2.32.2.
+- **Independent judges (SPEC §29.1).** `runEvals({ judgeCrossVendor })` and
+  `scroll eval --judge --judge-cross-vendor` refuse a judge from the graded model's vendor.
+  `PROVIDER_VENDORS` / `providerVendor()`; a custom provider may declare `vendor`.
+- `runEvals` reports `total` and `passRate` (over graded cases; `null` when none were graded).
+- SPEC §52–§56 (packs, workspaces, principals, companion tools, managed host) written down as
+  contracts; behavior unchanged.
+
+### Fixed (foundation)
+- **A pack switch without an eval report no longer records an invented 100% pass (SPEC §52.4).**
+  Without `requireGate` the switch still happens and the gate is recorded `ungraded: true` with
+  no `evalSummary`. With `requireGate` and no report the switch is now refused
+  (`ERR_PROMOTION_GATE_FAILED: missing_eval_report`); before, the invented report let it pass.
+- **A promotion gate now counts ungraded cases as failures (SPEC §29, §52.4).** A report with
+  `ungraded > maxUngradedCases` (default 0) is refused; before, one passing case among many
+  ungraded ones passed the gate.
+- **A requested judge that cannot run no longer lets rubric cases pass silently (SPEC §29.1).**
+  They are reported `ungraded` and the report carries `judgeUnavailable`.
+
+## 2.32.2 — 2026-12-07
+
+Group conversations: the agent sees the right recent context and speaks only when invited.
+Backward compatible. (Entry added in 2.33; the release itself shipped without one.)
+
+### Changed
+- **Group auto-context (SPEC §45, §70).** A sliding hot timeline floor (`minHotEvents` 25,
+  `indexMaxEvents` 30, `indexMaxTokens` 1600) with stub and `excludeEventIds` filtering, peer
+  attribution of other bots versus this agent, render-time owner display names, a deterministic
+  rollup merge, and one group transcript instead of a flattened history when untrusted room data
+  is present.
+- **When to speak in groups.** A structural "directed at someone else" check runs before burst
+  handling; mention patterns count as soft mentions; one canonical `attentionMode`; an
+  invited-only active latch with an ambient budget; a Region C group-turn gate with a one-pass
+  inline commitment; opt-in, fail-closed unsolicited self-review; voice rollback on `NO_REPLY`.
+
+### Fixed
+- `handleTurn` forwards `attentionMode`, `replyToTargetId` and `vetoedReason`.
+- Channel policy keeps the `group_off` reason when `groupPolicy` is off or `allowGroups` is false.
+
+### Added
+- App Atlas compiler (`scroll-app-atlas` CLI and a reusable GitHub Action), zero dependencies.
+
 ## 2.32.1 — 2026-12-05
 
 A multi-round chat turn now reports the model and the cost of every round. Backward compatible.
