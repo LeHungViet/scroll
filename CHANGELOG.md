@@ -119,6 +119,8 @@ a host sees the 2.32.2 behavior.
   `readTraceTranscripts` (one pass for many traces; ambiguous traces left out).
 - The drift window after an action holds only traces that ran after it (a late outcome on an older
   trace no longer re-enters the window and confuses attribution).
+- A goal probe reading that changes within the same minute is recorded (the per-minute idempotency
+  key now includes the value); found by the real-model dogfood (D2).
 - `PROVIDER_VENDORS` maps the CLI provider names (`claude-cli`, `codex-cli`, `grok-cli`) to their
   vendors: a Claude CLI judge grading an Anthropic API agent was wrongly taken as cross-vendor.
 - The deprecated 2.32 aliases stay until **2.34.0** (`SCROLL_ALIAS_REMOVAL_VERSION`), since 2.33

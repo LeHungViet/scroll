@@ -197,6 +197,20 @@ await t('§80 review: a probe reading taken during the review counts in that sam
   } finally { await host.close(); }
 });
 
+await t('§80 dogfood: a probe reading that changes within the same minute is recorded (the same reading is not)', async () => {
+  const fixed = Date.UTC(2026, 0, 10, 9, 0, 5);
+  const { host } = await makeHost({ userMd: USER_MD, withOwner: true, hostOpts: { now: () => new Date(fixed) } });
+  try {
+    let open = 9;
+    host.registerGoalProbe('open_tickets', async () => open);
+    await host.reviewGoals();
+    await host.reviewGoals();
+    open = 4;
+    const r = await host.reviewGoals();
+    assert.equal(r.reviewed.find((x) => x.goalId === 'open_tickets').status, 'achieved', 'the new reading counts');
+  } finally { await host.close(); }
+});
+
 await t('§80 review: two processes do not lose each other\'s goals; observation dedupe holds across processes; nested unknown fields are refused', () => {
   const dir = path.join(tmp, 'shared');
   const a = createGoalStore({ dir });
