@@ -29,6 +29,8 @@ const { createTelegramFleetDaemon } = await import(
 
 let pass = 0;
 let fail = 0;
+// Wait until a condition holds (busy CI machines are slow); the assertion after it still decides.
+async function waitFor(pred, ms = 5000) { const end = Date.now() + ms; while (Date.now() < end) { try { if (pred()) return; } catch { /* not yet */ } await new Promise((r) => setTimeout(r, 15)); } }
 async function t(name, fn) {
   try {
     await fn();
@@ -181,7 +183,7 @@ await t('Telegram Fleet Daemon E2E: Stage 1 inline retry, Stage 2 deferred retry
     from: { id: 555, first_name: 'Owner' },
     text: 'Check status',
   });
-  await new Promise((r) => setTimeout(r, 180));
+  await waitFor(() => callCount >= 3 && sentMessages.some((m) => String(m.chat_id) === '555' && m.text.includes('Inline recovered cleanly!')));
   assert.equal(callCount, 3, 'Stage 1 must auto-retry inline twice then succeed');
   assert.ok(sentMessages.some((m) => String(m.chat_id) === '555' && m.text.includes('Inline recovered cleanly!')));
   assert.equal(bot1.turnRecovery.listPending().length, 0, 'WAL empty after Stage 1 recovery');
@@ -196,7 +198,7 @@ await t('Telegram Fleet Daemon E2E: Stage 1 inline retry, Stage 2 deferred retry
     reply_to_message: { message_id: 201, from: { id: 9001, first_name: 'Helper' }, text: 'Previous report summary' },
     text: '@helper_bot give me the full numbers',
   });
-  await new Promise((r) => setTimeout(r, 180));
+  await waitFor(() => readPendingTurnJournal(bot1.turnRecovery.journalPath).some((e) => e.messageId === 202 && e.status === 'retry_pending'));
   assert.equal(bot1.turnRecovery.listPending().length, 1, 'Failed turn persisted to WAL');
   assert.equal(d1.getHealth().bots[0].pendingRecovery, 1, 'getHealth exposes pendingRecovery count');
   await d1.stop();
@@ -229,7 +231,7 @@ await t('Telegram Fleet Daemon E2E: Stage 1 inline retry, Stage 2 deferred retry
     logger: { info() {}, warn() {}, error() {} },
   });
   await d2.start();
-  await new Promise((r) => setTimeout(r, 260));
+  await waitFor(() => sentMessages.some((m) => String(m.chat_id) === '-9001'));
   const grpReplies = sentMessages.filter((m) => String(m.chat_id) === '-9001');
   assert.equal(grpReplies.length, 1, 'Startup catch-up must deliver recovered reply to group');
   assert.ok(grpReplies[0].text.includes('42 units'));

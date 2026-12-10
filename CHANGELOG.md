@@ -113,6 +113,16 @@ a host sees the 2.32.2 behavior.
   (`authorizeGoalChange`, default: the owner principal); achieved goals reopen when they
   regress. `withShortFileLockSync` is exported.
 
+### Added (promote a trace to an eval case)
+- **Promote a trace (SPEC §79).** `host.promoteTraceToEval(traceId, { actor })` and
+  `scroll eval <agent> --promote-trace <traceId> --state <runtimeDir>` turn one real trace into a
+  recorded chat eval case: redacted, leak-checked (refused and not written on any finding), never
+  overwriting, and `status: 'ungraded'` until a person writes its checks. Chat transcript rows
+  carry `traceId`. `runChatEvals` reports `status: 'ungraded'` cases as ungraded (not run, never a
+  pass; `ok` over graded cases). Exports `buildEvalCaseFromTrace`, `readTraceTranscript`.
+- `reviewGoals()` evaluates a goal after its probe ran, so a reading taken during the review counts
+  in that review (it was stamped a moment after the review started and could be skipped).
+
 ### Added (online evaluation and drift guard)
 - **Online evaluation and drift guard (SPEC §77).** `onlineEval` + `judgeProvider` host options;
   `runOnlineEval()` samples real traces (deterministic by trace id; failures always), grades the

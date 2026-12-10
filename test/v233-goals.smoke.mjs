@@ -187,6 +187,16 @@ await t('§80 review: sources are derived, not claimed; only authorized actors c
   } finally { await host.close(); }
 });
 
+await t('§80 review: a probe reading taken during the review counts in that same review (ticking clock)', async () => {
+  let clock = Date.UTC(2026, 0, 10, 9, 0, 0);
+  const { host } = await makeHost({ userMd: USER_MD, withOwner: true, hostOpts: { now: () => new Date(clock += 7) } });
+  try {
+    host.registerGoalProbe('open_tickets', async () => 3);
+    const r = await host.reviewGoals();
+    assert.equal(r.reviewed.find((x) => x.goalId === 'open_tickets').status, 'achieved');
+  } finally { await host.close(); }
+});
+
 await t('§80 review: two processes do not lose each other\'s goals; observation dedupe holds across processes; nested unknown fields are refused', () => {
   const dir = path.join(tmp, 'shared');
   const a = createGoalStore({ dir });
