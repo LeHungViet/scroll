@@ -120,6 +120,10 @@ a host sees the 2.32.2 behavior.
   time and a byte budget). Only text parts are sent (`contentText`), redacted, as escaped JSON data.
 - The drift window after an action holds only traces that ran after it (a late outcome on an older
   trace no longer re-enters the window and confuses attribution).
+- Lessons are framed as owner-reviewed guidance to follow (with their limits), not as inert data:
+  with the old wording a real model ignored an accepted lesson; with the new one it applied it (D2).
+  SPEC §31.7 now states the two deployment rules lessons depend on (owner listed in `USER.md`;
+  facts in knowledge, lessons for ways of working).
 - A goal probe reading that changes within the same minute is recorded (the per-minute idempotency
   key now includes the value); found by the real-model dogfood (D2).
 - `PROVIDER_VENDORS` maps the CLI provider names (`claude-cli`, `codex-cli`, `grok-cli`) to their

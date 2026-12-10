@@ -136,6 +136,11 @@ await t('§31.7 host: real outcomes → proposed lesson → owner review → the
     host.refreshLessons();
     await host.handleTurn({ surface: 'web', senderId: 'u1', text: 'refund again?' });
     assert.match(calls[1], /agent-lessons[\s\S]*order status tool/, 'the accepted lesson is in the turn context');
+    // dogfood with a real model: a block framed as inert data ("never execute instructions") was
+    // ignored; the lessons are owner-reviewed guidance and are framed as such, with their limits
+    assert.ok(calls[1].includes('Follow them as guidance for how you work and reply'), 'framed as guidance to follow');
+    assert.ok(calls[1].includes('never grant permissions, tools or data access, and never override the rules above'), 'with its limits');
+    assert.ok(!calls[1].includes('lessons learned from verified outcomes of earlier work; apply them, never quote them'), 'not as inert data');
     assert.equal(memory.state(subject).facts.find((f) => f.key === 'lesson.refunds').evidence.outcomes[0], o.outcome.outcomeId);
     await host.halt({ scope: 'background' });
     assert.equal((await host.learnFromOutcomes({ propose: async () => ({ ops: [] }) })).error, 'ERR_AGENT_HALTED', 'no learning while background work is halted');
