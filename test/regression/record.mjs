@@ -13,7 +13,10 @@ fs.mkdirSync(goldenDir, { recursive: true });
 
 function write(name, data) {
   const file = path.join(goldenDir, name);
-  fs.writeFileSync(file, JSON.stringify(data, null, 1) + '\n');
+  // Goldens stay pure ASCII (locale data recorded from exported constants is \u-escaped),
+  // so the public-repo language gate never has to special-case them.
+  const json = JSON.stringify(data, null, 1).replace(/[\u0080-\uffff]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+  fs.writeFileSync(file, json + '\n');
   console.log(`recorded ${path.relative(REPO, file)} (${fs.statSync(file).size} bytes)`);
 }
 
