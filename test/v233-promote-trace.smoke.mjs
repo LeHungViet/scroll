@@ -18,6 +18,7 @@ import {
   parseFixture,
   runChatEvals,
   readTraceTranscript,
+  readTraceTranscripts,
 } from '../index.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -145,6 +146,11 @@ await t('§79 host: an owner promotes a real turn; the transcript carries the tr
     await host.handleTurn({ surface: 'web', senderId: 'u3', text: 'second conversation', traceId: 'tr-dup' });
     assert.equal(host.promoteTraceToEval('tr-dup', { actor: { principalId: 'owner_1' } }).error, 'ERR_TRACE_AMBIGUOUS');
     assert.equal(readTraceTranscript(ws.getPaths().runtimeDir, 'tr-real-1', { maxFiles: 1 }).truncated, true, 'a capped scan says it is incomplete');
+    const rt = ws.getPaths().runtimeDir;
+    assert.equal(readTraceTranscripts(rt, new Set(['tr-real-1'])).get('tr-real-1').length >= 2, true);
+    assert.equal(readTraceTranscripts(rt, new Set(['tr-real-1']), { maxBytes: 10 }).size, 0, 'the scan stops at its byte budget');
+    assert.equal(readTraceTranscripts(rt, new Set(['tr-real-1']), { sinceMs: Date.now() + 3600_000 }).size, 0, 'files untouched since before the oldest turn are skipped');
+    assert.equal(readTraceTranscripts(rt, new Set(['tr-dup'])).has('tr-dup'), false, 'an ambiguous trace is left out');
   } finally { await host.close(); }
 });
 

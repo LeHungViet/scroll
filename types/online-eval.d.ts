@@ -20,7 +20,7 @@ export interface TrajectoryFinding { rule: string; detail?: string }
 export declare function checkTrajectory(traj: { steps?: object[] }, rules?: OnlineEvalConfig['trajectoryRules'], opts?: { replies?: string[] }): { verdict: 'pass' | 'fail'; findings: TrajectoryFinding[] };
 export declare function mandatoryReasons(traj: { steps?: object[] }, alwaysEvalOn?: string[]): string[];
 export interface JudgeResult { verdict: 'pass' | 'fail' | 'ungraded'; score?: number; reason?: string; judgeVendor?: string; usage?: object | null }
-export declare function judgeTrajectory(traj: { steps?: object[] }, opts: { judgeProvider: object | null; gradedProvider?: object | null; crossVendor?: boolean; passScore?: number; rubric?: string | null; model?: string | null }): Promise<JudgeResult>;
+export declare function judgeTrajectory(traj: { steps?: object[] }, opts: { judgeProvider: object | null; gradedProvider?: object | null; crossVendor?: boolean; passScore?: number; rubric?: string | null; model?: string | null; request?: string | null; reply?: string | null; maxTextChars?: number }): Promise<JudgeResult>;
 export declare function scoreSample(check: { verdict: 'pass' | 'fail' }, judge: JudgeResult | null): { verdict: 'pass' | 'fail' | 'ungraded'; score: number | null };
 export interface DriftResult {
   status: 'insufficient' | 'no_baseline' | 'ok' | 'drift';
@@ -35,3 +35,4 @@ export declare function createOnlineEvalStore(opts: { filePath: string }): {
 // Host additions: runOnlineEval({ judge?, maxTraces? }), approveDriftAction(decisionId, { actor }), dismissDriftDecision(decisionId, { actor, reason? }),
 // setOnlineEvalBaseline({ score, actor, note? }), getOnlineEvalStatus(), rollbackPackTo({ packId?, version, reason?, actor? }),
 // releasePackQuarantine({ packId?, version, actor, reason? }). Workspace: rollbackPackTo, releaseQuarantine.
+export declare function contentText(content: unknown): string;
