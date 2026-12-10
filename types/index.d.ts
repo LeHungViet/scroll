@@ -441,3 +441,4 @@ export * from './outcomes.d.ts';
 
 // SCROLL 2.33 -- persistent goals (sec 80)
 export * from './goals.d.ts';
+export * from './online-eval.d.ts';
