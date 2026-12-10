@@ -113,6 +113,18 @@ a host sees the 2.32.2 behavior.
   (`authorizeGoalChange`, default: the owner principal); achieved goals reopen when they
   regress. `withShortFileLockSync` is exported.
 
+### Added (online evaluation and drift guard)
+- **Online evaluation and drift guard (SPEC §77).** `onlineEval` + `judgeProvider` host options;
+  `runOnlineEval()` samples real traces (deterministic by trace id; failures always), grades the
+  whole trajectory (0-token checks first, then a cross-vendor judge; ungraded never averaged),
+  compares a rolling window with a baseline and attributes a drop to a pack version or a learning
+  batch. Policy `alert_only | require_approval` (default) `| auto_rollback`;
+  `approveDriftAction`, `dismissDriftDecision`, `setOnlineEvalBaseline`, `getOnlineEvalStatus`.
+- **One-way rollback with quarantine.** `rollbackPackTo({ version })` on host and workspace;
+  promoting a quarantined version fails with `ERR_PACK_QUARANTINED`. `rollbackPack()` is unchanged.
+- Exports `normalizeOnlineEvalConfig`, `isTraceSampled`, `checkTrajectory`, `mandatoryReasons`,
+  `judgeTrajectory`, `scoreSample`, `detectDrift`, `createOnlineEvalStore`.
+
 ### Added (learning from outcomes)
 - **Learning from outcomes (SPEC §31.7).** Memory provenance `outcome_derived` (cites delayed
   outcomes the host resolves; `openStore({ resolveOutcomes })`), the `lesson.*` keys that only
