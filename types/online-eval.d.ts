@@ -14,7 +14,7 @@ export interface OnlineEvalConfig {
   driftGuard?: { rollingWindow?: number; minSamples?: number; maxDropFromBaseline?: number; action?: DriftAction; cooldownMs?: number };
   budget?: { maxJudgeCallsPerRun?: number };
 }
-export declare function normalizeOnlineEvalConfig(raw?: OnlineEvalConfig): { ok: true; config: Required<OnlineEvalConfig> } | { ok: false; error: string; rejected?: string[]; allowed?: readonly string[]; min?: number };
+export declare function normalizeOnlineEvalConfig(raw?: OnlineEvalConfig): { ok: true; config: Required<OnlineEvalConfig> } | { ok: false; error: string; rejected?: string[]; invalid?: string[]; allowed?: readonly string[]; min?: number };
 export declare function isTraceSampled(traceId: string, rate: number): boolean;
 export interface TrajectoryFinding { rule: string; detail?: string }
 export declare function checkTrajectory(traj: { steps?: object[] }, rules?: OnlineEvalConfig['trajectoryRules'], opts?: { replies?: string[] }): { verdict: 'pass' | 'fail'; findings: TrajectoryFinding[] };
@@ -28,9 +28,10 @@ export interface DriftResult {
   cause?: { kind: 'pack'; packVersion: string; mean: number } | { kind: 'learning_batch'; lessonsVersion: string; mean: number } | { kind: 'unknown'; note?: string };
   cooldown?: boolean;
 }
-export declare function detectDrift(samples: Array<{ verdict: string; score: number | null; packVersion?: string | null; lessonsVersion?: string | null }>, baseline: { score: number; source?: string } | null, cfg?: OnlineEvalConfig['driftGuard']): DriftResult;
+export declare function detectDrift(samples: Array<{ verdict: string; score: number | null; packVersion?: string | null; lessonsVersion?: string | null }>, baseline: { score: number; source?: string; packVersion?: string | null; lessonsVersion?: string | null } | null, cfg?: OnlineEvalConfig['driftGuard']): DriftResult;
 export declare function createOnlineEvalStore(opts: { filePath: string }): {
-  addSample(sample: object): object; addDecision(decision: object): object; samples(): object[]; decisions(): object[]; hasKey(key: string): boolean; filePath: string;
+  addSample(sample: object): object; addDecision(decision: object): object; samples(): object[]; decisions(): object[]; hasKey(key: string): boolean; keys(): Set<string>; filePath: string;
 };
 // Host additions: runOnlineEval({ judge?, maxTraces? }), approveDriftAction(decisionId, { actor }), dismissDriftDecision(decisionId, { actor, reason? }),
-// setOnlineEvalBaseline({ score, actor, note? }), getOnlineEvalStatus(), rollbackPackTo({ packId?, version, reason?, actor?, allowSchemaDowngrade? }).
+// setOnlineEvalBaseline({ score, actor, note? }), getOnlineEvalStatus(), rollbackPackTo({ packId?, version, reason?, actor? }),
+// releasePackQuarantine({ packId?, version, actor, reason? }). Workspace: rollbackPackTo, releaseQuarantine.

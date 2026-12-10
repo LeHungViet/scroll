@@ -43,6 +43,8 @@ await t('§77 config is validated; sampling is deterministic; drift action defau
   assert.equal(normalizeOnlineEvalConfig({ driftGuard: { action: 'yolo' } }).error, 'ERR_ONLINE_EVAL_ACTION');
   assert.equal(normalizeOnlineEvalConfig({ driftGuard: { minSamples: 2 } }).error, 'ERR_ONLINE_EVAL_MIN_SAMPLES');
   assert.equal(normalizeOnlineEvalConfig({ sampleRate: 2 }).error, 'ERR_ONLINE_EVAL_SAMPLE_RATE');
+  assert.deepEqual(normalizeOnlineEvalConfig({ judge: { crossVendor: true, temperature: 1 }, driftGuard: { jitter: 1 } }).rejected, ['judge.temperature', 'driftGuard.jitter']);
+  assert.deepEqual(normalizeOnlineEvalConfig({ budget: { maxJudgeCallsPerRun: 'lots' }, judge: { passScore: 3 } }).invalid, ['judge.passScore', 'budget.maxJudgeCallsPerRun']);
   assert.equal(isTraceSampled('tr_abc', 0.3), isTraceSampled('tr_abc', 0.3));
   const n = Array.from({ length: 2000 }, (_, i) => isTraceSampled(`tr_${i}`, 0.1)).filter(Boolean).length;
   assert.ok(n > 140 && n < 260, `about 10% sampled (got ${n})`);
@@ -79,13 +81,17 @@ await t('§77 drift: needs enough graded samples, never averages ungraded ones, 
   const U = (n) => Array.from({ length: n }, () => ({ verdict: 'ungraded', score: null, packVersion: '1.0.0' }));
   assert.equal(detectDrift([...S(10, 0.9, '1.0.0'), ...U(40)], { score: 0.9 }, cfg).status, 'insufficient', 'forty ungraded samples are not evidence');
   assert.equal(detectDrift(S(25, 0.9, '1.0.0'), null, cfg).status, 'no_baseline');
-  assert.equal(detectDrift(S(25, 0.88, '1.0.0'), { score: 0.9 }, cfg).status, 'ok');
-  const byPack = detectDrift([...S(10, 0.9, '1.0.0'), ...S(20, 0.5, '1.1.0')], { score: 0.9 }, cfg);
+  const base = { score: 0.9, packVersion: '1.0.0', lessonsVersion: null };
+  assert.equal(detectDrift(S(25, 0.88, '1.0.0'), base, cfg).status, 'ok');
+  const byPack = detectDrift([...S(10, 0.9, '1.0.0'), ...S(20, 0.5, '1.1.0')], base, cfg);
   assert.equal(byPack.status, 'drift');
   assert.deepEqual([byPack.cause.kind, byPack.cause.packVersion], ['pack', '1.1.0']);
-  const byLesson = detectDrift([...S(10, 0.9, '1.0.0', 'b_aaaaaaaaaaaa'), ...S(20, 0.5, '1.0.0', 'b_bbbbbbbbbbbb')], { score: 0.9 }, cfg);
+  const byLesson = detectDrift([...S(10, 0.9, '1.0.0', 'b_aaaaaaaaaaaa'), ...S(20, 0.5, '1.0.0', 'b_bbbbbbbbbbbb')], { ...base, lessonsVersion: 'b_aaaaaaaaaaaa' }, cfg);
   assert.deepEqual([byLesson.cause.kind, byLesson.cause.lessonsVersion], ['learning_batch', 'b_bbbbbbbbbbbb']);
-  assert.equal(detectDrift(S(25, 0.5, '1.0.0'), { score: 0.9 }, cfg).cause.kind, 'unknown');
+  assert.equal(detectDrift(S(25, 0.5, '1.0.0'), base, cfg).cause.kind, 'unknown', 'nothing changed from the baseline versions');
+  const both = detectDrift([...S(10, 0.9, '1.0.0'), ...S(20, 0.5, '1.1.0', 'b_bbbbbbbbbbbb')], base, cfg);
+  assert.equal(both.cause.kind, 'unknown', 'pack and lessons changed together: no guess');
+  assert.equal(detectDrift([...S(10, 0.9, '1.0.0'), ...S(20, 0.5, '1.1.0')], { score: 0.9 }, cfg).cause.kind, 'unknown', 'a baseline without versions cannot attribute');
 });
 
 async function makeHost({ hostOpts = {}, judgeScore, lessons = null } = {}) {
@@ -220,6 +226,74 @@ await t('§77 host: failures are always graded even when not sampled; a later fa
     host.recordOutcome({ target: { traceId: 'tr-m-2' }, verdict: 'fail', reason: 'still wrong', actor: { kind: 'owner' } });
     assert.equal((await host.runOnlineEval()).evaluated, 1, 'a new outcome grades the trace again');
     assert.equal(host.getOnlineEvalStatus().samples, 1, 'the window counts a trace once (its latest grade)');
+  } finally { await host.close(); }
+});
+
+await t('§77 review: the cursor never skips turns past the per-run cap; concurrent runs and approvals act once', async () => {
+  const score = { value: 0.9 };
+  const { host, judge } = await makeHost({ judgeScore: score });
+  try {
+    await turns(host, 25, 'k');
+    const a = await host.runOnlineEval({ maxTraces: 10 });
+    const b = await host.runOnlineEval({ maxTraces: 10 });
+    const c = await host.runOnlineEval({ maxTraces: 10 });
+    assert.deepEqual([a.evaluated, b.evaluated, c.evaluated], [10, 10, 5], 'every turn is graded once, over three runs');
+    await turns(host, 6, 'l');
+    const [x, y] = await Promise.all([host.runOnlineEval(), host.runOnlineEval()]);
+    assert.equal(x.evaluated + y.evaluated, 6, 'two concurrent runs do not grade a trace twice');
+    assert.equal(judge.calls, 31);
+  } finally { await host.close(); }
+  const s2 = { value: 0.9 };
+  const { host: h2, ws } = await makeHost({ judgeScore: s2 });
+  try {
+    await turns(h2, 20, 'n');
+    await h2.runOnlineEval();
+    await h2.upgradePack({ packId: 'helper', version: '1.1.0' });
+    s2.value = 0.4;
+    await turns(h2, 20, 'o');
+    const r = await h2.runOnlineEval();
+    const owner = { principalId: 'owner_1' };
+    const [p, q] = await Promise.all([h2.approveDriftAction(r.decision.decisionId, { actor: owner }), h2.approveDriftAction(r.decision.decisionId, { actor: owner })]);
+    assert.deepEqual([p.status, q.error].sort(), ['ERR_DRIFT_DECISION_NOT_PENDING', 'executed'].sort(), 'the action runs once');
+    // quarantine holds on every path until a person releases it
+    await assert.rejects(h2.rollbackPack(), /ERR_PACK_QUARANTINED/, 'the legacy flip cannot go back to the bad version');
+    assert.throws(() => ws.rollbackPack(), /ERR_PACK_QUARANTINED/, 'the workspace refuses it too');
+    assert.equal((await h2.handleTurn({ surface: 'web', senderId: 'owner-web', text: 'still alive?' })).ok, true, 'a refused change leaves the host running');
+    await assert.rejects(h2.upgradePack({ packId: 'helper', version: '9.9.9' }));
+    assert.equal((await h2.handleTurn({ surface: 'web', senderId: 'owner-web', text: 'still alive after a failed upgrade?' })).ok, true);
+    assert.equal(h2.releasePackQuarantine({ version: '1.1.0', actor: 'someone' }).error, 'ERR_DRIFT_ACTION_UNAUTHORIZED');
+    assert.equal(h2.releasePackQuarantine({ version: '1.1.0', actor: owner, reason: 'fixed upstream' }).ok, true);
+    await h2.upgradePack({ packId: 'helper', version: '1.1.0' });
+    assert.equal(ws.getBinding().activePack.version, '1.1.0');
+    assert.equal(ws.getBinding().quarantineLog.at(-1).released, true);
+  } finally { await h2.close(); }
+});
+
+await t('§77 review: a window that mixes versions never becomes the baseline', async () => {
+  const score = { value: 0.9 };
+  const { host } = await makeHost({ judgeScore: score });
+  try {
+    await turns(host, 10, 'v');
+    await host.upgradePack({ packId: 'helper', version: '1.1.0' });
+    await turns(host, 10, 'w');
+    assert.equal((await host.runOnlineEval()).baseline, null, 'ten on each version is not one baseline');
+    await turns(host, 10, 'x');
+    const r = await host.runOnlineEval();
+    assert.equal(r.baseline.packVersion, '1.1.0');
+    assert.equal(r.baseline.source, 'bootstrap');
+  } finally { await host.close(); }
+});
+
+await t('§77 review: a judge that answers but cannot be read still counts toward the call budget', async () => {
+  const score = { value: 0.9 };
+  let calls = 0;
+  const { host } = await makeHost({ judgeScore: score, hostOpts: { onlineEval: { enabled: true, sampleRate: 1, budget: { maxJudgeCallsPerRun: 3 } }, judgeProvider: { name: 'j3', vendor: 'judgeco', ready: true, async generate() { calls++; return { text: 'not json' }; } } } });
+  try {
+    await turns(host, 8, 'u');
+    const r = await host.runOnlineEval();
+    assert.equal(calls, 3);
+    assert.equal(r.judged, 3);
+    assert.equal(r.evaluated, 8);
   } finally { await host.close(); }
 });
 

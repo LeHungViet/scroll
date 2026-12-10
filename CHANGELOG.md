@@ -120,8 +120,10 @@ a host sees the 2.32.2 behavior.
   compares a rolling window with a baseline and attributes a drop to a pack version or a learning
   batch. Policy `alert_only | require_approval` (default) `| auto_rollback`;
   `approveDriftAction`, `dismissDriftDecision`, `setOnlineEvalBaseline`, `getOnlineEvalStatus`.
-- **One-way rollback with quarantine.** `rollbackPackTo({ version })` on host and workspace;
-  promoting a quarantined version fails with `ERR_PACK_QUARANTINED`. `rollbackPack()` is unchanged.
+- **One-way rollback with quarantine.** `rollbackPackTo({ version })` on host and workspace (never to
+  an older state schema); no path activates a quarantined version (`ERR_PACK_QUARANTINED`, also
+  `rollbackPack()`) until `releasePackQuarantine` by an authorized person. A refused or failed
+  `upgradePack`/`rollbackPack` now leaves the host running on its current pack.
 - Exports `normalizeOnlineEvalConfig`, `isTraceSampled`, `checkTrajectory`, `mandatoryReasons`,
   `judgeTrajectory`, `scoreSample`, `detectDrift`, `createOnlineEvalStore`.
 
