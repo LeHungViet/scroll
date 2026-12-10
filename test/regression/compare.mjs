@@ -117,7 +117,29 @@ function byJson(a, b) { const x = JSON.stringify(a); const y = JSON.stringify(b)
 // { "#0": "<default source or empty>" }; a destructured options object contributes one key per option with the
 // source text of its default ("" when none), so renaming or dropping an option, or changing a
 // default, shows up as an incompatible change while adding an option stays additive.
-export function signatureOf(src) {
+// Remove // and /* */ comments outside string literals (function sources keep their comments).
+function stripComments(src) {
+  let out = '';
+  let quote = null;
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    const next = src[i + 1];
+    if (quote) {
+      out += ch;
+      if (ch === '\\') { out += next || ''; i++; continue; }
+      if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === '/' && next === '/') { while (i < src.length && src[i] !== '\n') i++; out += '\n'; continue; }
+    if (ch === '/' && next === '*') { i += 2; while (i < src.length && !(src[i] === '*' && src[i + 1] === '/')) i++; i++; continue; }
+    if (ch === "'" || ch === '"' || ch === '`') quote = ch;
+    out += ch;
+  }
+  return out;
+}
+
+export function signatureOf(rawSrc) {
+  const src = stripComments(rawSrc);
   const arrowSingle = src.match(/^\s*(?:async\s+)?([A-Za-z_$][\w$]*)\s*=>/);
   if (arrowSingle) return { '#0': '' };
   const open = src.indexOf('(');
