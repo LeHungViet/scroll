@@ -56,3 +56,6 @@ export interface FlatTrajectory {
 }
 export function buildFlatTrajectory(input: { traceId: string; events?: object[]; audit?: object[]; outcomes?: object[]; hostRows?: object[] }): FlatTrajectory;
 export function isSensitiveKey(key: string): boolean;
+
+export const AUDIT_VERDICTS: readonly ['allowed', 'blocked', 'approval_required', 'halted'];
+export function classifyAuditDecision(row: { kind?: string; decision?: string; reason?: string; tier?: string; ok?: boolean }): { verdict: 'allowed' | 'blocked' | 'approval_required' | 'halted'; ruleId: string };

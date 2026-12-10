@@ -91,6 +91,13 @@ a host sees the 2.32.2 behavior.
   `policyRef` and `verdict`. New runtime option `policyRef`.
 - `isSensitiveKey`: the strict redaction profile matches secret key names exactly (it no longer
   treats `passRate` or `outputTokens` as secrets).
+- `classifyAuditDecision` (verdict + deciding rule for an audit row); `createAuditChain` options
+  `redact` and `append(entry, { dedupe })`.
+
+### Fixed (outcomes and trajectories)
+- **`events.jsonl` no longer masks token counts.** The 2.32 telemetry redactor treated every key
+  containing "token" as a secret, so `gen_ai.usage.input_tokens` / `output_tokens` were stored as
+  `[REDACTED]`. Numbers under keys ending in `tokens` are now kept; credentials stay masked.
 
 ## 2.32.2 — 2026-12-07
 
