@@ -107,7 +107,7 @@ export function satisfyOpsApprovalWithProof(opts: {
 };
 
 // SCROLL 2.32 -- capability-based tier names; tool-specific names are deprecated aliases until 2.33.
-/** @deprecated use `browser_sandbox` / `computer_use`; removed in 2.33.0 */
+/** @deprecated use `browser_sandbox` / `computer_use`; removed in 2.34.0 */
 export const OPS_DEPRECATED_TIER_ALIASES: Readonly<{ dragon_docker: 'browser_sandbox'; river_cua_vm: 'computer_use' }>;
 export const OPS_SANDBOX_ENGINES: readonly ('browser_sandbox' | 'computer_use' | 'companion')[];
 export function canonicalOpsTier(name: unknown): '' | 'mcp' | 'api_bridge' | 'browser_sandbox' | 'computer_use';

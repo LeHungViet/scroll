@@ -66,6 +66,15 @@ export * from './lib/approval-proof.js';
 export * from './lib/task-ledger.js';
 export { SCROLL_ALIAS_REMOVAL_VERSION } from './lib/deprecation.js';
 export * from './lib/room-context.js';
+export * from './lib/redact.js';
+export * from './lib/trace-id.js';
+export * from './lib/halt.js';
+export * from './lib/outcomes.js';
+export * from './lib/trajectory.js';
+export * from './lib/audit-decision.js';
+export * from './lib/goals.js';
+export * from './lib/online-eval.js';
+export * from './lib/promote-trace.js';
 // Explicit disambiguation for `parseAmount` exported by both `people.js` and `grounding.js`
 export { parseAmount } from './lib/grounding.js';
 export {

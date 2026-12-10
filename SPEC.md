@@ -1,6 +1,12 @@
 # SCROLL Specification
 
-**Version:** 2.32 · **Status:** Stable (runtime built; §28–§75 implemented; §73–§74 experimental) · **Date:** 2026-12-07 · **Reference impl:** `@agentpro/scroll` 2.32.2
+**Version:** 2.33 · **Status:** Stable (runtime built; §28–§80 implemented; §73–§74 experimental; 2.33 persistent-agent features are off by default) · **Date:** 2026-12-10 · **Reference impl:** `@agentpro/scroll` 2.33.0
+
+> **v2.33 (persistent agents — everything new is off by default):**
+> - **§78 halt** and **§12.1 spend windows, cross-turn loop guard, live budget policy:** a real stop for turns, ticks, jobs and tool calls, verified by read-back;
+> - **§76 delayed outcomes, flat trajectories, decision audit;** **§80 measurable goals** whose progress counts only machine- or person-verified observations;
+> - **§31.7 learning from outcomes** (cited, reviewed, revertible by batch); **§77 online evaluation and drift guard** with one-way rollback and quarantine; **§79** a real trace becomes a redacted, ungraded eval case;
+> - §52–§56 written up; deprecated 2.32 aliases stay until 2.34.0.
 
 > **v2.32 (multi-agent chains and one approval):**
 > - **§73 `scroll-approval-proof/v1`:** a signed decision receipt any host verifies with a pure function (caller supplies keys, clock, policy and replay guard); one RFC 8785 + `sha256:` hashing rule; an Ops receipt records "satisfied by external proof" on the same ticket; shared vectors ship in `vectors/`.
@@ -235,6 +241,15 @@ budget:
 - A token **ledger** (running tally) **SHOULD** be written to `ledger.md` (or the storage backend) and is the basis for cost reporting.
 - Before spawning multiple agents, a runner **SHOULD** estimate single-vs-multi cost and prefer single-agent unless the task is parallel and read-heavy.
 
+### 12.1 Spend windows, loop guard and live policy (v2.33)
+An always-on agent spends without anyone watching, so hard limits **MUST** be machine-enforced before every model and tool call, never stated in a prompt.
+- **Rolling windows.** `budget.windows: [{ window: '1h', usd: 2 }, { window: '24h', usd: 20 }]` caps spend over a sliding window (`<n>m`, `<n>h`, `<n>d`) per deployment, shared by every session, tick and job of that host. A breach refuses the next call with `budget_window_usd_exceeded` (the turn fails with `BUDGET_EXCEEDED`). Spend in the window survives restarts. Each model call that passes the check holds a reservation (the largest call cost seen so far) until its usage is recorded, so concurrent turns in one process cannot all slip under the cap; across processes the bound is one call per process.
+- **Cross-turn loop guard.** `budget.loopGuard: { identicalCalls, withinMinutes }` refuses a tool call when the same call (tool name + arguments) has already **failed** that many times within the window, across turns and jobs (`circuit_breaker_cross_turn_loop`). The per-turn breakers (24 calls, 3 identical repeats, 4 consecutive errors) are unchanged.
+- **Live policy.** `ScrollAgentHost.setBudgetPolicy(policy)` validates the policy first (an entry that would be dropped is refused with `ERR_BUDGET_POLICY_INVALID` and nothing is written), then applies it without a restart, persists it (`runtime/budget-policy.json`, loaded on boot) and returns it read back from both the file and the live governor (§28). `getBudgetPolicy()` returns what is in force.
+- **On exceed.** `budgetOnExceed: 'pause'` on the host halts background work (§78, scope `background`, reason `budget_cap:<reason>`) when a cap is hit; the halt is persisted before the failing call returns. A durable job (§57) opts in with `budget.onExceed: 'pause'`: a spend breach then pauses it (`pausedReason: 'budget_cap'`, state kept) instead of failing it. The default for both stays as in 2.32 (the call fails; the job fails).
+
+> Reference impl: `lib/chat-telemetry.js` (`createBudgetGovernor`: `windows`, `loopGuard`, `checkToolLoop`, `recordToolResult`, `getPolicy`) · `lib/chat-session.js` (`setBudgetPolicy`, `getBudgetPolicy`) · `lib/agent-host.js` · `lib/durable-jobs.js`.
+
 ---
 
 ## 13 · Context assembly & caching (normative)
@@ -339,6 +354,14 @@ A runner **MUST** check `control/` at the start of every tick and honor:
 
 ### 18.4 Backend tracing
 A runner **SHOULD** emit **OpenTelemetry GenAI** spans (LLM client, agent, tool) for backend observability, independently of the user-facing event stream.
+
+### 18.5 One trace id per turn (v2.33)
+Every turn has one correlation id, `traceId`, and every record that turn produces carries it: the host result and host telemetry row (§56), the session result, events (`events.jsonl`) and hash-chained audit rows, each `toolTraces` entry (which also carries an ISO `ts`), a scheduled tick and its `cron_tick` row, and the `origin.traceId` of a durable job (§57) the turn starts.
+- A host **MAY** supply the id (`handleTurn({ traceId })`, `runScheduledTick({ traceId })`, `sendTurn({ traceId })`), for example a request id from its gateway. A conformant runtime **MUST** accept it only when it is 1–128 characters of `[A-Za-z0-9._:-]` starting with a letter or digit, and otherwise **MUST** replace it with a fresh id (`tr_` + 12 hex). It is never trusted as markup or a path.
+- The id **MUST NOT** enter the cached prompt prefix (§13 Region A).
+- A deduplicated replay (§56) **MUST** report the trace id of the original turn or tick. Refused (stale epoch), failed (`turn_error` row; the thrown error carries `traceId`) and skipped work (`cron_skipped_missed`, `cron_skipped_precheck`) is traced too.
+
+> Reference impl: `lib/trace-id.js` (`newTraceId`, `normalizeTraceId`) · `lib/agent-host.js` · `lib/chat-session.js` · `lib/durable-jobs.js`.
 
 ---
 
@@ -561,9 +584,10 @@ This spec is versioned with semver. Renderings and validators declare the spec v
 
 | Spec | Reference impl | Adds |
 |---|---|---|
+| 2.33 | 2.33.0 | Regression net recorded on 2.32.2; §31.7 learning from outcomes with reviewable, revertible batches; §77 online evaluation and drift guard; §79 promote a trace to an eval case; §80 persistent goals measured from verified observations; §76 delayed outcomes, flat trajectories, decision audit; §78 agent halt; §12.1 spend windows, cross-turn loop guard, live budget policy, pause on exceed; enforced tool groups; §18.5 one trace id per turn; §29.1 independent judges and `total`/`passRate` in eval reports; §41.1 one redaction module; §52.4 honest promotion without an eval report; §52–§56 written down. Backward compatible. |
 | 2.32 | 2.32.2 | Group Auto-Context contract: sliding Hot Timeline floor (`minHotEvents=25`, `indexMaxEvents=30`, `indexMaxTokens=1600`), non-stub & `excludeEventIds` filtering, `[bot]` vs `[you]` peer attribution, render-time `ownerDisplayName` aliasing, non-destructive deterministic rollup merge, structural-only `isDirectedAtOther` before `hasPendingBurst`, `mentionRegexes` downgraded to `soft_mention`, canonical `attentionMode`, invited-only `active_latch` with ambient budget and `deliverBubbles` `results[]`, topic-gated Telegram `threadId` & exact `@bot` boundary, W24 `deliverReply` `results[]` & `replyToUserId`, Single Group Transcript omitting flattened `activeHistory` when `<room-untrusted-data>` is present, Region-C dead-last `<group-turn-gate>` with 1-pass inline commitment, fail-closed opt-in `unsolicitedReview`, and `voice-engine` rollback on `NO_REPLY`. Backward compatible. |
 | 2.32 | 2.32.1 | §45.1 turn usage: each round keeps the model that served it and its reported cost (`usage.rounds`); `usage.usdMicros` only when every round reported a cost; the budget governor prices each round at its served model. Backward compatible. |
-| 2.32 | 2.32.0 | §73 approval proof, §74 hand-off contract, §9.2 engine orchestrator, §75 neutral names (deprecated aliases until 2.33.0). Backward compatible. Spec version synced with the package from this release on. |
+| 2.32 | 2.32.0 | §73 approval proof, §74 hand-off contract, §9.2 engine orchestrator, §75 neutral names (deprecated aliases until 2.34.0; moved from 2.33.0 by the 2.33 additive-only rule). Backward compatible. Spec version synced with the package from this release on. |
 | 1.9 | 0.14.0 | §38–§41 people in the agent team: person cards, binding by role, person-owned steps, approvals checked against the approver's card, privacy audit. Backward compatible: `pronoun` and `reports_to: user` still validate (warnings); without person cards, approvals behave as in 1.8. |
 | 1.8 | 0.13.0 | §34–§36 skills |
 | 1.7 | 0.12.0 | §31–§33 subject memory |
@@ -635,6 +659,14 @@ A verdict is **ternary**, never boolean:
 - When a checker cannot run (missing dependency, unavailable tool), its result is `ungraded` — **never** `pass`.
 
 Rationale: a harness in which "not measured" and "measured and good" are indistinguishable renders every green number it emits meaningless — and makes §27 proof worthless.
+
+
+### 29.1 Independent judges (v2.33)
+- A judge that was requested but cannot run (provider not ready) leaves every rubric case `ungraded`; the report names the cause (`judgeUnavailable: 'judge_unavailable'`). A runner **MUST NOT** silently skip it and report the machine checks alone as `pass`.
+- With `judgeCrossVendor` (`scroll eval --judge --judge-cross-vendor`), a judge served by the same vendor as the graded model **MUST** be refused (`judge_same_vendor`) and the rubric cases reported `ungraded`. Vendors are data (`PROVIDER_VENDORS`); a custom provider declares its own `vendor`.
+- An eval report **MUST** carry `total` (cases) and `passRate` over graded cases only, `null` when nothing was graded — so an all-`ungraded` report can never pass a promotion gate (§52.4).
+
+> Reference impl: `lib/eval.js` (`runEvals`) · `lib/providers.js` (`PROVIDER_VENDORS`, `providerVendor`).
 
 ---
 
@@ -724,6 +756,17 @@ A value whose folded form matches a **tombstone** (§32.7) is refused (`forgotte
 - **Model tier** ("dream"): the app supplies the model call; every output op goes through the gate and **MUST** cite fact ids. A merge marks each source `superseded_by` the merged fact. Before committing, the runner checks **handoff fidelity**: every fact active before the dream is still active or superseded/expired with a link; anything else aborts. A dream is gated (a minimum of new swept sessions **and** of elapsed time) and **SHOULD** be scheduled as an ordinary bounded run (§23), not a background daemon. **A failed dream is a terminal state** that blocks the next dream until a human acknowledges it — never "warn and continue".
 
 ---
+
+### 31.7 Learning from outcomes (v2.33)
+A persistent agent improves from four sources: what it is given, what people tell it, what it observes, and **what actually happened** after it acted. The last one is a delayed outcome (§76.1).
+- **Evidence.** A fact may carry provenance `outcome_derived`, which requires `outcome_refs`: ids of delayed outcomes that the store's `resolveOutcomes(ids)` (supplied by the host, e.g. `ScrollAgentHost.resolveOutcomes`) can resolve. An unresolvable or missing citation is refused (`bad_outcome_citation`, `outcome_without_citation`, `outcome_resolver_missing`), like a quote that is not in the transcript (§31.2). The fact stores the cited ids as evidence.
+- **Lessons.** The `lesson.*` keys accept only `outcome_derived` facts (`requires_outcome_citation` otherwise).
+- **Review first.** An `outcome_derived` fact waits in the review queue unless the store policy sets `learn.require_review: false`; it always waits when it would override a person's own edit. A queued lesson keeps the batch it came from; when it is accepted it joins that batch (a batch id in the queue file that no dream started is ignored).
+- **Dream input.** `dream(sid, { propose, outcomes })` passes the outcomes to the proposer; an op with `outcome_refs` is proposed as `outcome_derived`.
+- **Batches can be undone.** Every dream has a `batchId` (`b_` + 12 hex) recorded on its journal ops and returned. `revertDreamBatch(sid, batchId)` expires what that batch added and restores what it expired or superseded, **unless a newer fact now holds that key** (a later batch or a person replaced it): the newer fact stays and the older one is reported in `kept`. A restore never displaces the fact that holds a key, also on replay. It is idempotent (`alreadyReverted`).
+- **Host.** `ScrollAgentHost({ lessons: { memory, subject } })`: `learnFromOutcomes({ propose, since?, verdicts? })` offers recent `fail | edited | escalated` outcomes to the lessons subject's dream (refused while background work is halted, §78), `refreshLessons()` loads accepted, non-sensitive lessons into a cached `<agent-lessons>` block in Region C (§13) — shown on owner and internal turns only, because a lesson can carry details of an earlier case, unless the host sets `lessons.shareWithExternal: true` for a lessons subject that is safe to share — framed as owner-reviewed guidance to follow, never as permissions, tools, data access or an override of the rules (a block framed as inert data was ignored by real models in the 2.33 dogfood). Only lessons a person accepted (the review records who) are framed as guidance; lessons admitted without review (`learn.require_review: false`) are shown in a separate data-only block (`<agent-lessons-unreviewed>`), never as guidance. When the lessons change (learned, accepted, reverted), a lessons epoch moves on and each conversation that saw older lessons starts a fresh provider-side thread (§45) at its next turn, inside its own turn queue, so no in-flight turn can keep the old thread and conversations that never saw lessons keep theirs; the turn row records `providerThreadReset`. SCROLL's own transcript never stores context blocks. Two deployment rules make lessons work: the owner's channel ids must be listed in `USER.md` so the boundary wall (§42) treats the owner as internal — the host's principal identity (§54) does not lift that wall — and a lesson is a way of working, not a fact: amounts, dates and policies the agent may quote belong in knowledge (§44), because the external safety contract only allows quoting what knowledge states — and `resolveOutcomes(ids)` backs the gate. A drift guard (§77) reverts a learning batch that made quality worse.
+
+> Reference impl: `lib/memory.js` (`gate`, `dream`, `revertDreamBatch`, `fact_restore`) · `lib/agent-host.js` (`learnFromOutcomes`, `refreshLessons`, `resolveOutcomes`).
 
 ## §32 — Episodic memory: sessions and days (v1.7)
 
@@ -975,6 +1018,13 @@ When `USER.md` (or legacy `people/`) is active, a `must-approve` gate checks `{ 
 |---|---|
 | `USER.md` schema & validation via `validateCard` · 3,000-char body cap · frontmatter never enters prompt · neutral prompt header (no "user") · `hard-rules.md` loaded on every runtime & build path · `guard()` blocks raw writes · hash-change audit · `canApprove()` checked in code · `USER.md`, `knowledge/`, and canaries blocked from shared packages | where `USER.md` lives · role table & authority ceilings · labels & locale · channel-id to person-id mapping · notification delivery |
 
+### 41.1 One redaction module (v2.33)
+- Redaction rules are data in one module. The 2.32 redactors (`redactTelemetry`, `redactTelemetryText`, `redactTicketText`, `redactTicketPayload`) keep their exact rule sets as named profiles (`REDACTION_PROFILES`) and **MUST** return the same output as before.
+- Every persistence or export path added in 2.33 for what people said — delayed outcomes (§76), trajectories, fixtures promoted from production traces (§79) — **MUST** go through the strict profile (`redactText` / `redactValue`: the union of every rule), and an export **MUST** refuse to write when `scanSensitive` still finds anything. `scanSensitive` flags any non-empty value under a sensitive key (string, number or object) unless it is a redaction marker.
+- A host adds its own rules with `createRedactor({ textRules, keyPattern })`; it never edits the core lists.
+
+> Reference impl: `lib/redact.js`.
+
 ## §42 — Per-turn internal vs external boundary & group wall (v1.9)
 
 > Reference impl: `lib/user.js` (`classifyTurn` · `isIdentityQuestion` · `checkAiDisclosure` · `applyAiLabel`) · `lib/runtime.js` (per-turn enforcement) · tests `test/v19-boundary.smoke.mjs`.
@@ -1109,6 +1159,69 @@ SCROLL 2.7 completes the Gricean triad at the runtime boundary so every conforma
 - **Subset-Safe Compression Invariant (`verifyCompressionInvariant`):** Unlike `verifyClaimsInvariant` (1:1 multiset equality for wording swaps), `verifyCompressionInvariant` enforces `claims(after) ⊆ claims(before)` (zero fabricated or perturbed numbers/dates/codes/links/percents/times) + negation polarity preservation, enabling safe removal of unsolicited paragraphs and links.
 - **Unified Post-Gen Editorial Budget (INV-EC-1):** `ResponseEconomy` runs after grounding and before `PlainSpeak`, sharing a strict maximum of **1 ephemeral post-gen LLM pass per turn** (`effort: 'low'`, `serviceTier: 'fast'`, `ephemeral: true`). Only the clean compressed `finalText` is persisted to session history, eliminating in-context verbosity self-poisoning.
 - **Static Prompt Hygiene (`scroll audit`):** Warns on bloated `SOUL.md` (`>12KB`) and directive conflicts between `SOUL.md` mandatory-link rules and `IDENTITY.economy.links: on_request`.
+
+---
+
+## §52 — Immutable agent packs (`PackResolver`, v2.8)
+
+> Reference impl: `lib/pack.js` — `buildAgentPack`, `verifyAgentPack`, `createPackRegistry`, `scanTextForPackLeaks`, `computePackContentDigest`, `generatePackSigningKeyPair`. Schema `scroll-agent-pack/v1` (`PACK_SCHEMA`). Written down in 2.33; behavior unchanged since 2.8.
+
+A pack is the published, immutable form of an agent: what every tenant of that agent shares.
+- **Allowlist extraction.** A builder **MUST** copy only the agent definition and shared knowledge it is told to include, and **MUST** exclude `USER.md`, any `memory/` folder, `.env` and other secrets, private knowledge folders and tenant business data. A build **MUST** fail when the leak scan finds secrets, private hosts or home paths in what it would ship.
+- **Content address.** A pack is identified by `packId@version` and the SHA-256 of its content; a verifier **MUST** recompute the digest and refuse a pack whose content does not match.
+- **Signature.** A registry configured with a public key and `requireSignature` **MUST** refuse unsigned packs or packs whose Ed25519 signature does not verify.
+- **Read-only at runtime.** A host never writes into a pack directory; per-tenant state lives in the workspace (§53).
+- **Domain packs** (read-only knowledge bundles) and BM25 indexes MAY be embedded and shared across tenants by content hash.
+
+### 52.4 Promotion gate (v2.33)
+Switching a deployment to a new pack records a promotion candidate and grades it.
+- With an eval report, the gate checks `ok`, `passRate` (≥ `minPassRate`, default 0.95), `regressions` (≤ `maxRegressions`, default 0), `p0PassRate` (= 1 when present) and `ungraded` (≤ `maxUngradedCases`, default 0 — an ungraded case is a failed case at a gate, §29); a failed gate **MUST** refuse the switch (`ERR_PROMOTION_GATE_FAILED`).
+- Without an eval report, a caller that requires the gate (`requireGate`) **MUST** be refused (`missing_eval_report`). A caller that does not require it may still switch, but the gate record **MUST** say `ungraded: true` with no `evalSummary`. A runtime **MUST NOT** record an invented pass rate: there is no quality baseline for such a pack, and a drift guard (§77) must treat it as such.
+
+## §53 — Tenant workspaces (`WorkspaceResolver`, v2.8)
+
+> Reference impl: `lib/workspace.js` — `openTenantWorkspace`, `createLayeredKnowledge`, `assertSafeSegment`. Binding schema `scroll-workspace-binding/v1`. Written down in 2.33; behavior unchanged since 2.8.
+
+A workspace holds everything that belongs to one deployment of one tenant, outside any pack:
+`tenants/<tenantId>/deployments/<deploymentId>/` with `binding.json` (active pack, previous pack, epoch), `profile/` (`USER.md`, weight overrides, persona delta), `memory/`, `user-docs/`, `domain-state/` and `runtime/` (sessions, dedupe journals, promotions, telemetry).
+- Tenant and deployment ids **MUST** be single safe path segments; anything that could escape the tenant root is refused (`ERR_PATH_ESCAPE`).
+- `binding.json` **MUST** be written atomically. `switchPack` verifies the target pack (§52), runs the promotion gate (§52.4) and moves the current pack to `previousPack`.
+- `rollbackPack()` re-verifies and re-activates `previousPack` and makes the current pack the new `previousPack`: it is a **swap**, so calling it twice returns to the pack it left. It never touches `memory/`, `profile/`, `user-docs/` or `domain-state/`.
+- Knowledge is layered: tenant `user-docs/` override the pack's read-only knowledge base.
+- `advanceEpoch(n)` only moves the deployment epoch forward (§56).
+
+## §54 — Cross-surface principals (`PrincipalProvider`, v2.8 · v2.25)
+
+> Reference impl: `lib/principal-provider.js` — `createPrincipalProvider`. Store schema `PRINCIPAL_STORE_SCHEMA`. Written down in 2.33.
+
+- A principal is one person known across surfaces (web, chat apps, voice, relays). A verified surface identity maps to one `principalId`, so the same person shares direct-message memory across surfaces; an unlinked sender is always treated as external and isolated.
+- Bindings are scoped by tenant and `workspaceScope`; one tenant's links never resolve in another.
+- The owner principal is bound only through an owner proof the host verifies (`ownerProofVerifier`, `STRICT_OWNER_PROOF_METHODS`); a strict 1-to-1 owner DM check fails closed.
+- Non-owner people MAY link a new surface with a one-time code. One-time codes **MUST NOT** escalate to the owner principal and **MUST NOT** reveal whether an identity exists.
+- `resolveTurnIdentity` returns the trust level, memory user id and effective sender a host passes to the runtime (§42).
+
+## §55 — Opt-in companion tools (`RemoteToolTransport`, v2.8 · v2.17)
+
+> Reference impl: `lib/remote-tool-transport.js` — `createRemoteToolClient`, `createMultiRemoteToolClient`, `createCompanionToolHost`, `createDesktopMutex`, `createAsyncRemoteJobLedger` (`scroll-remote-job/v1`, §62), `verifyCompanionAudit`. Written down in 2.33.
+
+A cloud-hosted agent MAY call tools on a person's own machine only through a companion that person installed and runs.
+- **Policy lives on the machine.** The companion host **MUST** enforce its own tool allowlist, path roots, local approval for high-risk tiers (`external_comm`, `financial`, `destructive`), a local pause switch (`setPaused`) and a per-machine desktop mutex; a cloud request cannot override them.
+- **Fencing.** Calls carry the deployment epoch; a companion **MUST** refuse a call from a stale epoch.
+- **No blind retry.** A side-effecting call whose result was lost after dispatch is recorded `unknown` with `retrySafe: false` and **MUST NOT** be retried automatically.
+- **Audit.** The companion keeps a hash-chained local audit log that `verifyCompanionAudit` can check.
+- Long calls MAY return `202 Accepted` and complete through the remote-job ledger (§62).
+
+## §56 — Managed agent host (`ScrollAgentHost`, v2.8)
+
+> Reference impl: `lib/agent-host.js` — `createScrollAgentHost`, `HOST_PLACEMENTS`. Written down in 2.33.
+
+One host contract for `cloud`, `local-node` and `cloud+companion` placements, combining §52–§55 with the chat runtime (§45).
+- **Ordered turns.** Turns of one session run one at a time, in order; a host runs at most `maxConcurrentTurns` sessions at once. Pack upgrades, rollbacks and reloads wait for running turns and run alone.
+- **Deduplication.** A turn with an `eventId` already handled **MUST NOT** call the model again; it returns the recorded reply (`deduplicated: true`). Scheduled ticks are deduplicated by `jobId` + `scheduledAt`; a tick older than `staleAfterMs` is skipped under `missedPolicy: 'skip'`.
+- **Epoch fencing.** A turn or tick that presents an epoch lower than the deployment's **MUST** be refused (`ERR_STALE_EPOCH`); a higher one advances the deployment epoch. A call that presents no epoch is accepted. Fencing therefore protects against stale hosts that send their epoch; it is not a way to stop an agent (see §78).
+- **Upgrade and rollback** swap the pack (§53) and reboot the runtime without losing tenant memory, `USER.md` or weights; telemetry records `pack_upgraded` / `pack_rolled_back` with the time each step took.
+- **Interrupts.** `interruptTurn` aborts running turns of one session; `resetSession` also clears that session; `close` stops the host for good.
+- **Telemetry.** The host appends one row per turn and tick to `runtime/host-telemetry.jsonl` (with `traceId`, §18.5); `exportTelemetry` returns it with contact details, tokens and home paths redacted (§41.1).
 
 ---
 
@@ -1360,6 +1473,83 @@ The core names capabilities, never a product or an internal tool. Each 2.31 name
 Wire identifiers that other systems already speak (scheduler tool names, webhook and control protocol ids, the continuity delta tag) are unchanged in 2.32; renaming them needs a versioned wire change and is out of scope here.
 
 ---
+
+---
+
+## §76 — Delayed outcomes, flat trajectories and decision audit (v2.33)
+
+> Reference impl: `lib/outcomes.js` (`createOutcomeLedger`, `normalizeDelayedOutcome`) · `lib/trajectory.js` (`buildFlatTrajectory`, `TRAJECTORY_EVENT_MAP`) · `lib/agent-host.js` (`recordOutcome`, `listOutcomes`, `getTrajectory`, `exportTelemetry`) · `lib/chat-session.js` (decision audit rows).
+
+### 76.1 Delayed outcomes (`scroll-delayed-outcome/v1`)
+The real result of an agent's work often arrives later than the turn: a sale closes or fails, the owner rewrites a draft, a ticket is reopened.
+- An outcome names what it is about — `target.traceId` (§18.5), `turnId` and/or `jobId` (at least one) — and carries `verdict` (`success | fail | edited | escalated | custom`), optional `score` in [0, 1], `reason`, `category`, `kpi { name, value }`, `goalId` (§80), `observedAt` and an `actor { kind, id }` (`human_reviewer | owner | customer | system | webhook | evaluator`).
+- A recorder **MUST** refuse unknown fields (listing them in `rejected`), not drop them (§28), and **MUST** redact free text with the strict profile and refuse a row in which `scanSensitive` still finds anything (§41.1).
+- Outcomes are append-only rows of a hash-chained file (`runtime/outcomes.jsonl`, verifiable with `verifyAuditChain`); a recorder **MUST** read the row back before reporting it recorded. The same `idempotencyKey` returns the stored outcome (`deduplicated: true`), also across processes: the key is checked again inside the file lock (`createAuditChain(...).append(entry, { dedupe })`). Nested unknown fields (`target.*`, `actor.*`, `kpi.*`) are refused too.
+- `exportTelemetry` includes outcomes, so offline evaluation and distillation see results, not only traffic.
+
+### 76.2 Flat trajectory (`scroll-trajectory/v1`)
+`buildFlatTrajectory({ traceId, events, audit, outcomes, hostRows })` is a pure function that returns every record carrying one trace id as a single list of steps ordered by time (ties: host row, event, audit row, outcome), each with `stepIndex`, `ts`, `source`, `kind`, `name`, `ok`, and when known `durationMs`, `tokens`, `riskTier`, `verdict`, `score`, plus the matching §18.1 event type (`spec`) and OpenTelemetry GenAI operation (`otel`) from `TRAJECTORY_EVENT_MAP`. Step detail is redacted (§41.1). A summary counts steps, model calls, tool calls, denials, errors, tokens, duration and outcomes. `ScrollAgentHost.getTrajectory(traceId)` reads the deployment's own records.
+
+### 76.3 Decision audit
+Every turn-scoped audit row (§20.6) additionally carries `agentId`, `actingFor { principalId, channelScope: dm | group | service }`, `policyRef { ruleId, policyRev?, policyHash? }` and `verdict` (`allowed | blocked | approval_required | halted`), as computed by the pure `classifyAuditDecision`. `ruleId` names the mechanism that decided — `tool_gate.<reason>`, `tool_policy.allow|deny|approval.<tier or reason>`, `budget.<reason>`, `breaker.<reason>`, `hook.beforeTool` — and a host may add the policy in force with the `policyRef` runtime option. The 2.32 fields and the hash chain are unchanged. Audit rows never hold raw credentials (§61): values under sensitive keys are masked before hashing.
+
+---
+
+## §77 — Online evaluation and drift guard (`scroll-online-eval/v1`, v2.33)
+
+A persistent agent changes without a deploy: its lessons grow (§31.7) and its pack is upgraded (§53). Quality can drop with nobody noticing. The host evaluates real work after the fact and guards against that drop.
+
+- **Configuration.** `ScrollAgentHost({ onlineEval, judgeProvider })`, validated by `normalizeOnlineEvalConfig` (unknown keys refused): `enabled` (default `false`), `sampleRate` (default 0.1), `alwaysEvalOn` (`delayed_outcome_fail`, `policy_violation`, `tool_error`), `trajectoryRules`, `judge` (`crossVendor`, `passScore`, optional `rubric`, `model`), `driftGuard` (`rollingWindow`, `minSamples` ≥ 5, `maxDropFromBaseline`, `action`, `cooldownMs`), `budget.maxJudgeCallsPerRun`.
+- **What is graded.** `host.runOnlineEval()` (schedule it with §49; refused while background work is halted, §78) reads the turns since its last run and the traces that got a new outcome (§76.1). Its cursors follow file order and move only past what a run actually visited (`maxTraces` per run), so nothing is skipped; one run at a time per deployment (`ERR_ONLINE_EVAL_BUSY` for a second process). Every judge answer that cost a provider call counts toward `maxJudgeCallsPerRun`, readable or not. A trace is graded when it is sampled — deterministically by its trace id, so the same trace is always in or out — or when one of `alwaysEvalOn` applies. A trace is graded again when a new outcome arrives; the window counts each trace once, at its latest grade.
+- **How.** The whole flat trajectory (§76.2) is graded, not only the reply: deterministic checks first (`checkTrajectory`: too many tool calls, repeated failing calls, policy boundaries, breakers, contact details or secrets in the reply, a failed delayed outcome — 0 tokens); a trace that passes them goes to the judge, which sees the request and reply from the transcript (§79 trace ids; the telemetry previews when the transcript has none) plus the trajectory. Only text is sent (`contentText`: text parts kept; attachments, binary bodies and metadata become a placeholder), it is redacted, and it is passed as one escaped JSON object of untrusted data, so customer text cannot close a delimiter and address the judge. The transcript scan per run is bounded (files untouched since before the oldest candidate turn are skipped; a byte budget, after which traces fall back to the previews). The judge must come from another vendor than the graded model when `crossVendor` is set (§29.1); an unavailable, same-vendor, unreadable or over-budget judge leaves the trace **ungraded**, and ungraded traces are counted but never averaged in.
+- **Baseline.** Set by the owner (`setOnlineEvalBaseline`, recorded with the current pack and lessons versions), or bootstrapped from the first `minSamples` consecutive graded traces that ran on **one** pack version and **one** lessons version, labelled `source: 'bootstrap'` with those versions; a mixed window never becomes a baseline. An offline promotion pass rate (§52.4) measures something else and is not used as the online baseline.
+- **Drift.** `detectDrift` compares the mean of the last `rollingWindow` graded traces with the baseline; fewer than `minSamples` graded traces is `insufficient`, never drift. A drop larger than `maxDropFromBaseline` is attributed by comparing the window with the versions the baseline was measured on (the lessons version of a turn is the newest learning batch among the lessons shown on it; turns that did not see the lessons carry none). Exactly one dimension may differ: a changed pack → `pack`, changed lessons → `learning_batch`; when both changed, when the baseline records no versions, or when no changed version is clearly worse, the cause is `unknown`.
+- **Action.** For an attributed cause the host proposes one action: a pack rollback to the baseline's version, or `revertDreamBatch` for the learning batch (§31.7). `driftGuard.action` decides: `alert_only` records and emits `drift_detected`; `require_approval` (default) records a pending decision that `approveDriftAction(decisionId, { actor })` carries out — the actor must be authorized (`authorizeDriftAction`, default the owner principal); `auto_rollback` carries it out at once. An `unknown` cause is never acted on. A decision is claimed atomically (`pending → executing`) before anything changes, so it runs once across processes. One decision per `cooldownMs`. After an action the window starts over: it holds only traces that **ran** after the action (a sample needs a valid turn time; times are compared as instants), ordered by when they ran, so a late outcome on an older trace grades it again without bringing it into the new window. `dismissDriftDecision` closes a decision without acting.
+- **One-way rollback.** `rollbackPackTo({ version })` (host and workspace) activates a named, verified version and **quarantines** the one it leaves; calling it again is a no-op, it never flips back the way `rollbackPack()` (§53) does. It never moves to an older state schema (`ERR_SCHEMA_DOWNGRADE_BLOCKED`: migrated state is not reversed). No path activates a quarantined version — `switchPack`/`upgradePack`, `rollbackPack()` and `rollbackPackTo` all fail with `ERR_PACK_QUARANTINED` — until an authorized person calls `releasePackQuarantine({ version, actor, reason })` (recorded in the binding's `quarantineLog`). A refused or failed pack change leaves the host running on the pack it had.
+- **Record.** Samples and decisions are rows of a hash-chained file (`online-eval.jsonl`, verifiable with `verifyAuditChain`); decision status changes are appended. `getOnlineEvalStatus()` returns the config, baseline, current drift, window size and decisions. Hosts without `onlineEval` write nothing and their turn rows are unchanged.
+
+> Reference impl: `lib/online-eval.js` (pure parts and the store) · `lib/agent-host.js` (`runOnlineEval`, `approveDriftAction`, `dismissDriftDecision`, `setOnlineEvalBaseline`, `getOnlineEvalStatus`, `rollbackPackTo`, `releasePackQuarantine`) · `lib/workspace.js` (`rollbackPackTo`, `releaseQuarantine`, quarantine checks) · test `test/v233-online-eval.smoke.mjs`.
+
+## §78 — Agent halt (`scroll-halt/v1`, v2.33)
+
+> Reference impl: `lib/halt.js` (`createHaltState`) · `lib/agent-host.js` (`halt`, `resume`, `getHalt`, tool gate) · `lib/durable-jobs.js` (`haltAgent`, `resumeAgent`, `countRunnableAgentJobs`) · `lib/chat-session.js` (`toolGate`).
+
+Interrupting one turn does not stop an always-on agent: its scheduler, durable jobs and self-scheduled work wake it again. A halt is one persisted switch that every entry point checks.
+- **Scopes.** `all` stops interactive turns and background work; `background` stops scheduled ticks, their tool calls and durable jobs but keeps interactive chat.
+- **Entry points.** While halted, a host **MUST** refuse: `handleTurn` (scope `all`) with `ERR_AGENT_HALTED`; `runScheduledTick` with `ERR_AGENT_HALTED` (no model call, no dedupe record, so a resumed agent can catch up under its missed-run policy); every tool call through the runtime tool gate (`agent_halted`); and, in a durable job store wired to the host, every claim of the agent's jobs (`AGENT_HALTED`). The check runs again when queued work reaches the front of its queue, so a turn or tick admitted before the halt does not start after it. A job created while its agent is halted is stored paused.
+- **Halt does, in order:** advance the deployment epoch (§56; callers that present the old epoch are refused); persist the switch (atomic write, survives restarts); abort running turns in scope (they end with `ERR_AGENT_HALTED`, never a bare `AbortError`) and running scheduled ticks (their `run` callback and model call receive an abort signal); pause the agent's queued and waiting jobs and request a pause of running or reconciling ones at the end of their slice (never mid-effect).
+- **Several processes, one deployment.** Each process re-reads the switch at most `refreshMs` (default 1 s) apart, asynchronously, so another process sees a halt within that time; a host with its own bus passes a shared `haltStore` and calls `refresh()` on change.
+- **Read-back (§28).** `halt()` waits up to `settleMs` and returns `ok: true` only after re-reading the stored switch and finding no running turn in scope, no running tick, and no runnable **or still-running** job slice of the agent. Otherwise it returns `ok: false, verified: false` with the counts; `verifyHalt()` repeats the read-back later (for example after a job slice parks). A host **MUST NOT** report a halt it could not confirm.
+- **Resume** clears the switch, re-queues jobs paused by the halt (jobs paused for other reasons stay paused) and is read back the same way. Both are recorded in host telemetry (`agent_halted`, `agent_resumed`, `turn_refused_halted`, `cron_refused_halted`).
+- **Tool groups (G2).** The same gate enforces the deployment tool policy: a tool whose group — declared on the tool (`group`) or matched by core, host or pack definitions — is listed in `disabledGroups` is refused at call time (`tool_group_disabled`); if the group cannot be resolved the call is refused. A host-supplied `toolGate` runs after these checks.
+- **Limits.** A halt covers work that goes through SCROLL. A host timer or worker that calls a model directly, outside the host, is out of its reach; hosts route such work through `runScheduledTick` or check `getHalt()`. Task claims (§74) stop when the host reports zero capacity for a halted agent's workers.
+
+---
+
+## §79 — Promote a trace to an eval case (`scroll-chat-eval-case/v1`, v2.33)
+
+The most useful eval cases come from real work. A trace (§18.5) that went wrong — or right — can be copied into the agent's chat evals (§8, `runChatEvals`) in one step, without hand-copying customer data into a repository.
+
+- **Transcript.** Chat session transcript rows (user and assistant) carry the turn's `traceId`. Rows written before 2.33 have none and cannot be promoted (`ERR_TRACE_TURN_NOT_FOUND`).
+- **The case.** `buildEvalCaseFromTrace` (pure) returns `{ schema: 'scroll-chat-eval-case/v1', id: 'trace-<12 hex of sha256(traceId)>', status: 'ungraded', fixture: { provenance: 'recorded', source: { traceId, recordedAt, promotedAt, packVersion, outcomes } }, turns: [{ text, checks: [] }], observed: { reply, tools, steps, denied }, todo }`. `observed` shows what the agent did and what happened (§76) so a person can write the checks.
+- **Ungraded until checked.** A case with `status: 'ungraded'` is not run and is reported as `ungraded` — never as a pass (§29); `ok` is computed over graded cases only. Suites without such cases report exactly as before. A person writes `checks` / `expectTools` / `forbidTools`, then removes `status`.
+- **Privacy gate.** User text, the reply and tool names pass the strict redaction (§41.1); the file name never carries the trace id. The whole case — trace id and ids included — is then scanned with the pack leak scanner (§52: secrets, host paths, private addresses, `forbiddenPatterns`, `canaryStrings`) and for contact details; any finding refuses the case (`ERR_PROMOTE_TRACE_LEAK` with rule ids only) and nothing is written. A trace belongs to one conversation: `readTraceTranscript` reports rows found in more than one session file as `ambiguous` and a capped scan as `truncated`, and both are refused (`ERR_TRACE_AMBIGUOUS`, `ERR_TRACE_TRANSCRIPT_INCOMPLETE`); rows are ordered by time.
+- **Who and where.** `host.promoteTraceToEval(traceId, { actor, outDir?, id?, forbiddenPatterns?, canaryStrings? })` needs an authorized actor (`authorizeTracePromotion`, default the owner principal), writes `<runtimeDir>/eval-candidates/<id>.json` by default (owner-only file mode, also from the CLI), never overwrites (`ERR_EVAL_CASE_EXISTS`, atomic) and records `trace_promoted` / `trace_promotion_refused`. From a shell: `scroll eval <agent> --promote-trace <traceId> --state <runtimeDir> [--out DIR] [--forbid S]` writes to `agents/<agent>/evals/chat/`.
+
+> Reference impl: `lib/promote-trace.js` · `lib/agent-host.js` (`promoteTraceToEval`, `readTraceTranscript`) · `lib/eval.js` (`runChatEvals` ungraded cases) · `lib/scroll.js` · test `test/v233-promote-trace.smoke.mjs`.
+
+## §80 — Persistent goals (`scroll-goal/v1`, `scroll-goal-observation/v1`, v2.33)
+
+> Reference impl: `lib/goals.js` (`normalizeGoal`, `evaluateGoalProgress`, `createGoalStore`) · `lib/agent-host.js` (`defineGoal`, `listGoals`, `getGoal`, `setGoalStatus`, `recordGoalObservation`, `evaluateGoal`, `reviewGoals`, `reloadGoals`) · `lib/user.js` (`goals:` validation).
+
+A persistent agent works toward an outcome that has no natural end — "keep open tickets at or below 5", "grow weekly sign-ups to 200" — not a task that finishes. A goal is that responsibility, made measurable.
+- **Definition.** `goalId`, `statement`, `metric { key, unit?, direction: up | down | band, target | band, baseline? }`, optional `by` (deadline), `review { everyMs | cron, timezone }`, `budget { maxUsdPerDay, maxInitiativesPerDay }`, `owner`, `status` (`active | paused | achieved | retired`), `countsTowardAchieved`, `staleAfterMs`, `initiatives`. Unknown fields are refused (§28). Goals belong to a deployment, not a pack: they are declared in the deployment `USER.md` (`goals:`, validated by `scroll user check`) or through `host.defineGoal()`.
+- **Observations.** Values arrive over time with a `source`: `system_verified`, `human`, or `agent_reported`. They are append-only rows of a hash-chained file, idempotent by `idempotencyKey` (checked again inside the file lock). **The source is derived by the host, never taken from the caller:** a registered probe (`registerGoalProbe`, run by `reviewGoals`, 0-LLM) records `system_verified`; a caller the host's `trustedObservationSource(actor)` predicate vouches for records what the predicate returns; an authorized owner records `human`; anything else — including a caller that merely claims to be a system — is stored as `agent_reported`. `recordGoalObservation` refuses a `source` argument (`ERR_GOAL_SOURCE_IS_DERIVED`). A delayed outcome (§76.1) that carries `goalId` and a `kpi` named like the goal's metric becomes an observation with a source derived the same way from its actor.
+- **Self-report never counts.** Only sources listed in `countsTowardAchieved` (default and maximum: `system_verified`, `human`) are used for status and trend. A definition that lists `agent_reported` **MUST** be refused (`ERR_GOAL_SELF_REPORT_CANNOT_COUNT`). What the agent reports is returned separately (`agentReportedLatest`) and never makes a goal `achieved`.
+- **Changing a goal.** Defining or changing a goal, or its status, **MUST** be done by an authorized actor — the host's `authorizeGoalChange(actor)`, or by default the owner principal (§54) — and is recorded in the chain (`goal_defined`, `goal_changed`, `goal_status`). Goals in the deployment `USER.md` are owner-authored. Goal writes are read-modify-write under a file lock, so processes do not lose each other's changes. The agent has no tool that changes goals.
+- **Progress** (`evaluateGoalProgress`, pure): `no_data` (no counted value), `stale` (latest counted value older than `staleAfterMs`), `achieved` (latest counted value meets the target), else with a deadline `on_track` when the 14-day trend, projected from the time of the latest counted value, reaches the target by `by`, `behind` or `at_risk` (projection far from the target, not moving toward it, or deadline passed); without a deadline `on_track` when moving toward the target, else `behind`.
+- **Steering.** `host.reviewGoals()` runs the registered probes and evaluates every active and achieved goal without a model call (schedule it with §49; it costs no tokens), reports status changes (`goal_progress`), closes achieved goals and reopens an achieved goal that regresses (`goal_regressed` — "keep X below Y" is a standing responsibility), and, for goals with `initiatives: true` that are `behind` or `at_risk`, opens at most `maxInitiativesPerDay` bounded durable jobs (§57) per day (`origin.type: 'goal'`, spend cap from the goal budget, pause on exceed). No initiative is opened while background work is halted (§78).
+- **Context.** For the owner and internal people, a turn receives a short `<goal-status>` block in Region C (§13), marked as data; external senders never see it. A deployment without goals sees no change.
 
 ## Design note — §28–30 and the failure they answer
 

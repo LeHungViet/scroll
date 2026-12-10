@@ -386,7 +386,7 @@ export function createVaultSecretProvider(opts?: Record<string, unknown>): Vault
 export * from './proactive.d.ts';
 
 // SCROLL 2.22 -- Zero-Bleed Multi-Workspace Memory, Owner-Proof Gate, OTP Linking, SSRF-Hardened relay channel & HKDF Control Plane
-// SCROLL 2.32 -- the relay channel names below are deprecated aliases of `@agentpro/scroll-channel-w24`; removed in 2.33.0
+// SCROLL 2.32 -- the relay channel names below are deprecated aliases of `@agentpro/scroll-channel-w24`; removed in 2.34.0
 export const STRICT_OWNER_PROOF_METHODS: readonly string[];
 export const W24_CONTROL_PROTOCOL: string;
 export const W24_CONTROL_DEFAULT_MAX_SKEW_SEC: number;
@@ -429,3 +429,17 @@ export * from './approval-proof.d.ts';
 
 // SCROLL 2.32 -- scroll-task/v1 hand-off protocol + remote-job-backed lifecycle (sec 74)
 export * from './tasks.d.ts';
+
+// SCROLL 2.33 -- trace ids (sec 18.5), one redaction module (sec 41.1), provider vendors (sec 29.1)
+export * from './foundation.d.ts';
+
+// SCROLL 2.33 -- agent halt (sec 78) and budget windows (sec 12.1)
+export * from './halt.d.ts';
+
+// SCROLL 2.33 -- delayed outcomes, trajectories, decision audit (sec 76)
+export * from './outcomes.d.ts';
+
+// SCROLL 2.33 -- persistent goals (sec 80)
+export * from './goals.d.ts';
+export * from './online-eval.d.ts';
+export * from './promote-trace.d.ts';
