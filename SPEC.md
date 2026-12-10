@@ -578,7 +578,7 @@ This spec is versioned with semver. Renderings and validators declare the spec v
 
 | Spec | Reference impl | Adds |
 |---|---|---|
-| 2.33 | 2.33.0 (in progress) | Regression net recorded on 2.32.2; §78 agent halt; §12.1 spend windows, cross-turn loop guard, live budget policy, pause on exceed; enforced tool groups; §18.5 one trace id per turn; §29.1 independent judges and `total`/`passRate` in eval reports; §41.1 one redaction module; §52.4 honest promotion without an eval report; §52–§56 written down. Backward compatible. |
+| 2.33 | 2.33.0 (in progress) | Regression net recorded on 2.32.2; §76 delayed outcomes, flat trajectories, decision audit; §78 agent halt; §12.1 spend windows, cross-turn loop guard, live budget policy, pause on exceed; enforced tool groups; §18.5 one trace id per turn; §29.1 independent judges and `total`/`passRate` in eval reports; §41.1 one redaction module; §52.4 honest promotion without an eval report; §52–§56 written down. Backward compatible. |
 | 2.32 | 2.32.2 | Group Auto-Context contract: sliding Hot Timeline floor (`minHotEvents=25`, `indexMaxEvents=30`, `indexMaxTokens=1600`), non-stub & `excludeEventIds` filtering, `[bot]` vs `[you]` peer attribution, render-time `ownerDisplayName` aliasing, non-destructive deterministic rollup merge, structural-only `isDirectedAtOther` before `hasPendingBurst`, `mentionRegexes` downgraded to `soft_mention`, canonical `attentionMode`, invited-only `active_latch` with ambient budget and `deliverBubbles` `results[]`, topic-gated Telegram `threadId` & exact `@bot` boundary, W24 `deliverReply` `results[]` & `replyToUserId`, Single Group Transcript omitting flattened `activeHistory` when `<room-untrusted-data>` is present, Region-C dead-last `<group-turn-gate>` with 1-pass inline commitment, fail-closed opt-in `unsolicitedReview`, and `voice-engine` rollback on `NO_REPLY`. Backward compatible. |
 | 2.32 | 2.32.1 | §45.1 turn usage: each round keeps the model that served it and its reported cost (`usage.rounds`); `usage.usdMicros` only when every round reported a cost; the budget governor prices each round at its served model. Backward compatible. |
 | 2.32 | 2.32.0 | §73 approval proof, §74 hand-off contract, §9.2 engine orchestrator, §75 neutral names (deprecated aliases until 2.33.0). Backward compatible. Spec version synced with the package from this release on. |
@@ -1456,6 +1456,25 @@ The core names capabilities, never a product or an internal tool. Each 2.31 name
 Wire identifiers that other systems already speak (scheduler tool names, webhook and control protocol ids, the continuity delta tag) are unchanged in 2.32; renaming them needs a versioned wire change and is out of scope here.
 
 ---
+
+---
+
+## §76 — Delayed outcomes, flat trajectories and decision audit (v2.33)
+
+> Reference impl: `lib/outcomes.js` (`createOutcomeLedger`, `normalizeDelayedOutcome`) · `lib/trajectory.js` (`buildFlatTrajectory`, `TRAJECTORY_EVENT_MAP`) · `lib/agent-host.js` (`recordOutcome`, `listOutcomes`, `getTrajectory`, `exportTelemetry`) · `lib/chat-session.js` (decision audit rows).
+
+### 76.1 Delayed outcomes (`scroll-delayed-outcome/v1`)
+The real result of an agent's work often arrives later than the turn: a sale closes or fails, the owner rewrites a draft, a ticket is reopened.
+- An outcome names what it is about — `target.traceId` (§18.5), `turnId` and/or `jobId` (at least one) — and carries `verdict` (`success | fail | edited | escalated | custom`), optional `score` in [0, 1], `reason`, `category`, `kpi { name, value }`, `goalId` (§80), `observedAt` and an `actor { kind, id }` (`human_reviewer | owner | customer | system | webhook | evaluator`).
+- A recorder **MUST** refuse unknown fields (listing them in `rejected`), not drop them (§28), and **MUST** redact free text with the strict profile and refuse a row in which `scanSensitive` still finds anything (§41.1).
+- Outcomes are append-only rows of a hash-chained file (`runtime/outcomes.jsonl`, verifiable with `verifyAuditChain`); a recorder **MUST** read the row back before reporting it recorded. The same `idempotencyKey` returns the stored outcome (`deduplicated: true`), also across processes: the key is checked again inside the file lock (`createAuditChain(...).append(entry, { dedupe })`). Nested unknown fields (`target.*`, `actor.*`, `kpi.*`) are refused too.
+- `exportTelemetry` includes outcomes, so offline evaluation and distillation see results, not only traffic.
+
+### 76.2 Flat trajectory (`scroll-trajectory/v1`)
+`buildFlatTrajectory({ traceId, events, audit, outcomes, hostRows })` is a pure function that returns every record carrying one trace id as a single list of steps ordered by time (ties: host row, event, audit row, outcome), each with `stepIndex`, `ts`, `source`, `kind`, `name`, `ok`, and when known `durationMs`, `tokens`, `riskTier`, `verdict`, `score`, plus the matching §18.1 event type (`spec`) and OpenTelemetry GenAI operation (`otel`) from `TRAJECTORY_EVENT_MAP`. Step detail is redacted (§41.1). A summary counts steps, model calls, tool calls, denials, errors, tokens, duration and outcomes. `ScrollAgentHost.getTrajectory(traceId)` reads the deployment's own records.
+
+### 76.3 Decision audit
+Every turn-scoped audit row (§20.6) additionally carries `agentId`, `actingFor { principalId, channelScope: dm | group | service }`, `policyRef { ruleId, policyRev?, policyHash? }` and `verdict` (`allowed | blocked | approval_required | halted`), as computed by the pure `classifyAuditDecision`. `ruleId` names the mechanism that decided — `tool_gate.<reason>`, `tool_policy.allow|deny|approval.<tier or reason>`, `budget.<reason>`, `breaker.<reason>`, `hook.beforeTool` — and a host may add the policy in force with the `policyRef` runtime option. The 2.32 fields and the hash chain are unchanged. Audit rows never hold raw credentials (§61): values under sensitive keys are masked before hashing.
 
 ---
 

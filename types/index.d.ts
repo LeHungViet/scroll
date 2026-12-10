@@ -435,3 +435,6 @@ export * from './foundation.d.ts';
 
 // SCROLL 2.33 -- agent halt (sec 78) and budget windows (sec 12.1)
 export * from './halt.d.ts';
+
+// SCROLL 2.33 -- delayed outcomes, trajectories, decision audit (sec 76)
+export * from './outcomes.d.ts';
