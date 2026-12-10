@@ -124,6 +124,8 @@ a host sees the 2.32.2 behavior.
   with the old wording a real model ignored an accepted lesson; with the new one it applied it (D2).
   SPEC §31.7 now states the two deployment rules lessons depend on (owner listed in `USER.md`;
   facts in knowledge, lessons for ways of working).
+- When the lessons change, the host resets provider-side threads: after a learning batch was
+  reverted, a reused Codex thread still held the reverted lesson and quality did not recover (D2).
 - A goal probe reading that changes within the same minute is recorded (the per-minute idempotency
   key now includes the value); found by the real-model dogfood (D2).
 - `PROVIDER_VENDORS` maps the CLI provider names (`claude-cli`, `codex-cli`, `grok-cli`) to their

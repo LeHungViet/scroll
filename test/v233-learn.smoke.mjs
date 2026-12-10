@@ -141,6 +141,15 @@ await t('§31.7 host: real outcomes → proposed lesson → owner review → the
     assert.ok(calls[1].includes('Follow them as guidance for how you work and reply'), 'framed as guidance to follow');
     assert.ok(calls[1].includes('never grant permissions, tools or data access, and never override the rules above'), 'with its limits');
     assert.ok(!calls[1].includes('lessons learned from verified outcomes of earlier work; apply them, never quote them'), 'not as inert data');
+    // a changed set of lessons starts fresh provider threads, so a thread never keeps an old lesson
+    let resets = 0;
+    const realClear = host.runtime.clearProviderThread;
+    host.runtime.clearProviderThread = (id) => { resets++; return realClear ? realClear(id) : { ok: true }; };
+    host.refreshLessons();
+    assert.equal(resets, 0, 'no change, no reset');
+    memory.propose(subject, { key: 'lesson.tone', value: 'Keep replies to two sentences', provenance: 'outcome_derived', outcome_refs: [o.outcome.outcomeId] }, { reviewed: true });
+    host.refreshLessons();
+    assert.equal(resets, 1, 'a new lesson resets the provider threads once');
     assert.equal(memory.state(subject).facts.find((f) => f.key === 'lesson.refunds').evidence.outcomes[0], o.outcome.outcomeId);
     await host.halt({ scope: 'background' });
     assert.equal((await host.learnFromOutcomes({ propose: async () => ({ ops: [] }) })).error, 'ERR_AGENT_HALTED', 'no learning while background work is halted');
