@@ -78,6 +78,20 @@ a host sees the 2.32.2 behavior.
   shown but a tool of a disabled group could still be called. It is now refused at call time
   (`tool_group_disabled`).
 
+### Added (outcomes and trajectories)
+- **Delayed outcomes (SPEC §76.1).** `host.recordOutcome({ target: { traceId | turnId | jobId },
+  verdict, score?, reason?, kpi?, goalId?, actor, idempotencyKey? })`, `host.listOutcomes()`,
+  `createOutcomeLedger`, `normalizeDelayedOutcome`. Append-only, hash-chained
+  (`runtime/outcomes.jsonl`), idempotent, redacted, read back; unknown fields are refused.
+  `exportTelemetry()` gains `outcomes`.
+- **Flat trajectories (SPEC §76.2).** `buildFlatTrajectory()` and `host.getTrajectory(traceId)`:
+  one time-ordered list of steps for a trace across events, audit rows, host telemetry and
+  outcomes, mapped to §18.1 and OpenTelemetry GenAI names (`TRAJECTORY_EVENT_MAP`).
+- **Decision audit (SPEC §76.3).** Turn-scoped audit rows add `agentId`, `actingFor`,
+  `policyRef` and `verdict`. New runtime option `policyRef`.
+- `isSensitiveKey`: the strict redaction profile matches secret key names exactly (it no longer
+  treats `passRate` or `outputTokens` as secrets).
+
 ## 2.32.2 — 2026-12-07
 
 Group conversations: the agent sees the right recent context and speaks only when invited.

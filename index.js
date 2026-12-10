@@ -69,6 +69,8 @@ export * from './lib/room-context.js';
 export * from './lib/redact.js';
 export * from './lib/trace-id.js';
 export * from './lib/halt.js';
+export * from './lib/outcomes.js';
+export * from './lib/trajectory.js';
 // Explicit disambiguation for `parseAmount` exported by both `people.js` and `grounding.js`
 export { parseAmount } from './lib/grounding.js';
 export {
