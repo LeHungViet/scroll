@@ -73,6 +73,10 @@ await t('§77 the judge is independent: same vendor, missing or unreadable judge
   assert.equal(r.verdict, 'fail');
   assert.equal(r.score, 0.4);
   assert.equal(r.judgeVendor, 'judgeco');
+  const j2 = mk('{"score":0.9}');
+  await judgeTrajectory(t1, { judgeProvider: j2, gradedProvider: graded, request: 'Refund order 7 for ann@example.com', reply: 'Refund sent today.' });
+  assert.match(mk.last, /<request>[\s\S]*Refund order 7[\s\S]*<reply>[\s\S]*Refund sent today/, 'the judge grades the actual request and reply');
+  assert.doesNotMatch(mk.last, /ann@example\.com/, 'redacted before it leaves');
 });
 
 await t('§77 drift: needs enough graded samples, never averages ungraded ones, attributes the drop', () => {
@@ -281,6 +285,25 @@ await t('§77 review: a window that mixes versions never becomes the baseline', 
     const r = await host.runOnlineEval();
     assert.equal(r.baseline.packVersion, '1.1.0');
     assert.equal(r.baseline.source, 'bootstrap');
+  } finally { await host.close(); }
+});
+
+await t('§77 dogfood: a late outcome on a trace from before an action grades it again but keeps it out of the new window', async () => {
+  const score = { value: 0.9 };
+  let clock = Date.UTC(2026, 0, 20, 8, 0, 0);
+  const { host } = await makeHost({ judgeScore: score, hostOpts: { now: () => new Date(clock += 1000) } });
+  try {
+    await turns(host, 20, 'p');
+    await host.runOnlineEval();
+    await host.upgradePack({ packId: 'helper', version: '1.1.0' });
+    score.value = 0.4;
+    await turns(host, 20, 'q');
+    const r = await host.runOnlineEval();
+    await host.approveDriftAction(r.decision.decisionId, { actor: { principalId: 'owner_1' } });
+    host.recordOutcome({ target: { traceId: 'tr-q-3' }, verdict: 'escalated', reason: 'late', actor: { kind: 'owner' } });
+    const late = await host.runOnlineEval();
+    assert.equal(late.evaluated, 1, 'the older trace is graded again');
+    assert.equal(host.getOnlineEvalStatus().samples, 0, 'but it does not enter the window that started with the rollback');
   } finally { await host.close(); }
 });
 

@@ -134,18 +134,18 @@ export function runEdgeJobsConformance(hostAdapter: Record<string, unknown>): Pr
 // -- SCROLL 2.27: 10-Language i18n Kernel (`lib/job-i18n.js`) --
 export type CoreUiLocale = 'en' | 'vi' | 'ko' | 'id';
 export type BuiltinLocale = 'en' | 'vi' | 'ko' | 'id' | 'ja' | 'zh' | 'th' | 'fr' | 'de' | 'es';
-/** @deprecated use `CoreUiLocale`; removed in 2.33.0 */
+/** @deprecated use `CoreUiLocale`; removed in 2.34.0 */
 export type W24CoreUiLocale = CoreUiLocale;
-/** @deprecated use `BuiltinLocale`; removed in 2.33.0 */
+/** @deprecated use `BuiltinLocale`; removed in 2.34.0 */
 export type W24SupportedLocale = BuiltinLocale;
 
 export const CORE_UI_LOCALES: readonly CoreUiLocale[];
 export const BUILTIN_SUPPORTED_LOCALES: readonly BuiltinLocale[];
 /** SCROLL 2.32 -- a host loads its own language list (normalized primary tags, `en` always kept). */
 export function defineSupportedLocales(list: string[]): readonly string[];
-/** @deprecated use `CORE_UI_LOCALES`; removed in 2.33.0 */
+/** @deprecated use `CORE_UI_LOCALES`; removed in 2.34.0 */
 export const W24_CORE_UI_LOCALES: readonly W24CoreUiLocale[];
-/** @deprecated use `BUILTIN_SUPPORTED_LOCALES` or `defineSupportedLocales`; removed in 2.33.0 */
+/** @deprecated use `BUILTIN_SUPPORTED_LOCALES` or `defineSupportedLocales`; removed in 2.34.0 */
 export const W24_SUPPORTED_LOCALES: readonly W24SupportedLocale[];
 export const DEFAULT_JOB_I18N_CATALOG: Readonly<Record<BuiltinLocale, Readonly<Record<string, string>>>>;
 export const HANDOFF_DONE_CUES_BY_LOCALE: Readonly<Record<BuiltinLocale, readonly RegExp[]>>;

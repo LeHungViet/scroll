@@ -1,0 +1,9 @@
+{
+ "schema": "scroll-regression-approved/v1",
+ "changes": [
+  {
+   "diff": "SCROLL_ALIAS_REMOVAL_VERSION: expected \"2.33.0\", got \"2.34.0\"",
+   "decision": "2.33 is additive only; removing the 2.32 aliases moves to 2.34 (plan decision K1)"
+  }
+ ]
+}

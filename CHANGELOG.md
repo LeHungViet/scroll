@@ -113,6 +113,18 @@ a host sees the 2.32.2 behavior.
   (`authorizeGoalChange`, default: the owner principal); achieved goals reopen when they
   regress. `withShortFileLockSync` is exported.
 
+### Changed (found by the persistent-agent dogfood, D1)
+- The online-evaluation judge grades the actual request and reply (redacted, from the transcript),
+  not only the step names; `judgeTrajectory` takes `request` / `reply`. Exports
+  `readTraceTranscripts` (one pass for many traces; ambiguous traces left out).
+- The drift window after an action holds only traces that ran after it (a late outcome on an older
+  trace no longer re-enters the window and confuses attribution).
+- The deprecated 2.32 aliases stay until **2.34.0** (`SCROLL_ALIAS_REMOVAL_VERSION`), since 2.33
+  adds only and removes nothing.
+- New end-to-end test `test/v233-persistent-agent-e2e.smoke.mjs`: the nine-step persistent-agent
+  loop (measured goal, learning from outcomes, pack and lesson drift, spend cap, halt, promoted
+  trace, audit) in CI.
+
 ### Added (promote a trace to an eval case)
 - **Promote a trace (SPEC §79).** `host.promoteTraceToEval(traceId, { actor })` and
   `scroll eval <agent> --promote-trace <traceId> --state <runtimeDir>` turn one real trace into a

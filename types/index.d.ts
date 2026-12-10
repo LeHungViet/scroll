@@ -386,7 +386,7 @@ export function createVaultSecretProvider(opts?: Record<string, unknown>): Vault
 export * from './proactive.d.ts';
 
 // SCROLL 2.22 -- Zero-Bleed Multi-Workspace Memory, Owner-Proof Gate, OTP Linking, SSRF-Hardened relay channel & HKDF Control Plane
-// SCROLL 2.32 -- the relay channel names below are deprecated aliases of `@agentpro/scroll-channel-w24`; removed in 2.33.0
+// SCROLL 2.32 -- the relay channel names below are deprecated aliases of `@agentpro/scroll-channel-w24`; removed in 2.34.0
 export const STRICT_OWNER_PROOF_METHODS: readonly string[];
 export const W24_CONTROL_PROTOCOL: string;
 export const W24_CONTROL_DEFAULT_MAX_SKEW_SEC: number;

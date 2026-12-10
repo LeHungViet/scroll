@@ -1,6 +1,6 @@
 // SCROLL 2.32 -- SC4 neutral names in the public core: capability-based Ops tiers, host-loaded
 // language lists, host-registered schedule target kinds, the relay channel in its own integration
-// package, deprecated aliases until 2.33.0, and the SPEC version tracking the package.
+// package, deprecated aliases until 2.34.0, and the SPEC version tracking the package.
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -113,7 +113,7 @@ test('v2.32 SC4: schedule target kinds are host-registered', () => {
   assert.equal(legacyKinds.length, 3, '2.31 built-ins remain only as deprecated aliases');
   for (const k of legacyKinds) {
     const unregistered = validateScheduleTargetKind(k);
-    assert.equal(unregistered.ok, true, 'a host that has not migrated keeps working until 2.33');
+    assert.equal(unregistered.ok, true, 'a host that has not migrated keeps working until 2.34');
     assert.equal(unregistered.deprecated, true);
     assert.equal(validateScheduleTargetKind(k, { targetKinds: defineScheduleTargetKinds([]) }).ok, false, 'a migrated host must register it');
   }
@@ -123,7 +123,7 @@ test('v2.32 SC4: schedule target kinds are host-registered', () => {
 test('v2.32 SC4: the relay channel lives in its own package; the core alias calls through and warns', () => {
   const pkgNames = Object.keys(channelPkg).filter((n) => n !== 'CORE_KIT_SOURCE').sort();
   const coreNames = pkgNames.filter((n) => n in coreChannels);
-  assert.deepEqual(coreNames, pkgNames, 'every package export is still reachable from the core until 2.33');
+  assert.deepEqual(coreNames, pkgNames, 'every package export is still reachable from the core until 2.34');
   for (const n of pkgNames) assert.ok(n in root, `root still exports ${n}`);
   assert.equal(channelPkg.CORE_KIT_SOURCE, 'monorepo');
 
@@ -136,7 +136,7 @@ test('v2.32 SC4: the relay channel lives in its own package; the core alias call
   assert.ok(listEmittedDeprecations().includes('SCROLL_DEP_CHANNEL_ALIAS'));
 
   const alias = fs.readFileSync(path.join(REPO, 'lib', 'channels', 'w24.js'), 'utf8');
-  assert.match(alias, /DEPRECATED alias, removed in 2\.33\.0/);
+  assert.match(alias, /DEPRECATED alias, removed in 2\.34\.0/); // moved from 2.33.0 by decision K1 (2.33 additive only)
   assert.ok(!/node:crypto|node:dns|node:net/.test(alias), 'no channel implementation is left in the core');
   const pj = JSON.parse(fs.readFileSync(path.join(REPO, 'packages', 'scroll-channel-w24', 'package.json'), 'utf8'));
   const rootPj = JSON.parse(fs.readFileSync(path.join(REPO, 'package.json'), 'utf8'));
