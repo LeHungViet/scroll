@@ -429,3 +429,6 @@ export * from './approval-proof.d.ts';
 
 // SCROLL 2.32 -- scroll-task/v1 hand-off protocol + remote-job-backed lifecycle (sec 74)
 export * from './tasks.d.ts';
+
+// SCROLL 2.33 -- trace ids (sec 18.5), one redaction module (sec 41.1), provider vendors (sec 29.1)
+export * from './foundation.d.ts';

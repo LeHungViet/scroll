@@ -340,6 +340,14 @@ A runner **MUST** check `control/` at the start of every tick and honor:
 ### 18.4 Backend tracing
 A runner **SHOULD** emit **OpenTelemetry GenAI** spans (LLM client, agent, tool) for backend observability, independently of the user-facing event stream.
 
+### 18.5 One trace id per turn (v2.33)
+Every turn has one correlation id, `traceId`, and every record that turn produces carries it: the host result and host telemetry row (§56), the session result, events (`events.jsonl`) and hash-chained audit rows, each `toolTraces` entry (which also carries an ISO `ts`), a scheduled tick and its `cron_tick` row, and the `origin.traceId` of a durable job (§57) the turn starts.
+- A host **MAY** supply the id (`handleTurn({ traceId })`, `runScheduledTick({ traceId })`, `sendTurn({ traceId })`), for example a request id from its gateway. A conformant runtime **MUST** accept it only when it is 1–128 characters of `[A-Za-z0-9._:-]` starting with a letter or digit, and otherwise **MUST** replace it with a fresh id (`tr_` + 12 hex). It is never trusted as markup or a path.
+- The id **MUST NOT** enter the cached prompt prefix (§13 Region A).
+- A deduplicated replay (§56) **MUST** report the trace id of the original turn.
+
+> Reference impl: `lib/trace-id.js` (`newTraceId`, `normalizeTraceId`) · `lib/agent-host.js` · `lib/chat-session.js` · `lib/durable-jobs.js`.
+
 ---
 
 ## 19 · Tools, MCP, connectors, skills & plugins
@@ -561,6 +569,7 @@ This spec is versioned with semver. Renderings and validators declare the spec v
 
 | Spec | Reference impl | Adds |
 |---|---|---|
+| 2.33 | 2.33.0 (in progress) | Regression net recorded on 2.32.2; §18.5 one trace id per turn; §29.1 independent judges and `total`/`passRate` in eval reports; §41.1 one redaction module; §52.4 honest promotion without an eval report; §52–§56 written down. Backward compatible. |
 | 2.32 | 2.32.2 | Group Auto-Context contract: sliding Hot Timeline floor (`minHotEvents=25`, `indexMaxEvents=30`, `indexMaxTokens=1600`), non-stub & `excludeEventIds` filtering, `[bot]` vs `[you]` peer attribution, render-time `ownerDisplayName` aliasing, non-destructive deterministic rollup merge, structural-only `isDirectedAtOther` before `hasPendingBurst`, `mentionRegexes` downgraded to `soft_mention`, canonical `attentionMode`, invited-only `active_latch` with ambient budget and `deliverBubbles` `results[]`, topic-gated Telegram `threadId` & exact `@bot` boundary, W24 `deliverReply` `results[]` & `replyToUserId`, Single Group Transcript omitting flattened `activeHistory` when `<room-untrusted-data>` is present, Region-C dead-last `<group-turn-gate>` with 1-pass inline commitment, fail-closed opt-in `unsolicitedReview`, and `voice-engine` rollback on `NO_REPLY`. Backward compatible. |
 | 2.32 | 2.32.1 | §45.1 turn usage: each round keeps the model that served it and its reported cost (`usage.rounds`); `usage.usdMicros` only when every round reported a cost; the budget governor prices each round at its served model. Backward compatible. |
 | 2.32 | 2.32.0 | §73 approval proof, §74 hand-off contract, §9.2 engine orchestrator, §75 neutral names (deprecated aliases until 2.33.0). Backward compatible. Spec version synced with the package from this release on. |
@@ -635,6 +644,14 @@ A verdict is **ternary**, never boolean:
 - When a checker cannot run (missing dependency, unavailable tool), its result is `ungraded` — **never** `pass`.
 
 Rationale: a harness in which "not measured" and "measured and good" are indistinguishable renders every green number it emits meaningless — and makes §27 proof worthless.
+
+
+### 29.1 Independent judges (v2.33)
+- A judge that was requested but cannot run (provider not ready) leaves every rubric case `ungraded`; the report names the cause (`judgeUnavailable: 'judge_unavailable'`). A runner **MUST NOT** silently skip it and report the machine checks alone as `pass`.
+- With `judgeCrossVendor` (`scroll eval --judge --judge-cross-vendor`), a judge served by the same vendor as the graded model **MUST** be refused (`judge_same_vendor`) and the rubric cases reported `ungraded`. Vendors are data (`PROVIDER_VENDORS`); a custom provider declares its own `vendor`.
+- An eval report **MUST** carry `total` (cases) and `passRate` over graded cases only, `null` when nothing was graded — so an all-`ungraded` report can never pass a promotion gate (§52.4).
+
+> Reference impl: `lib/eval.js` (`runEvals`) · `lib/providers.js` (`PROVIDER_VENDORS`, `providerVendor`).
 
 ---
 
@@ -975,6 +992,13 @@ When `USER.md` (or legacy `people/`) is active, a `must-approve` gate checks `{ 
 |---|---|
 | `USER.md` schema & validation via `validateCard` · 3,000-char body cap · frontmatter never enters prompt · neutral prompt header (no "user") · `hard-rules.md` loaded on every runtime & build path · `guard()` blocks raw writes · hash-change audit · `canApprove()` checked in code · `USER.md`, `knowledge/`, and canaries blocked from shared packages | where `USER.md` lives · role table & authority ceilings · labels & locale · channel-id to person-id mapping · notification delivery |
 
+### 41.1 One redaction module (v2.33)
+- Redaction rules are data in one module. The 2.32 redactors (`redactTelemetry`, `redactTelemetryText`, `redactTicketText`, `redactTicketPayload`) keep their exact rule sets as named profiles (`REDACTION_PROFILES`) and **MUST** return the same output as before.
+- Anything 2.33 persists or exports about what people said — delayed outcomes, trajectories, fixtures promoted from production traces, audit rows — **MUST** go through the strict profile (`redactText` / `redactValue`: the union of every rule), and an export **MUST** refuse to write when `scanSensitive` still finds anything.
+- A host adds its own rules with `createRedactor({ textRules, keyPattern })`; it never edits the core lists.
+
+> Reference impl: `lib/redact.js`.
+
 ## §42 — Per-turn internal vs external boundary & group wall (v1.9)
 
 > Reference impl: `lib/user.js` (`classifyTurn` · `isIdentityQuestion` · `checkAiDisclosure` · `applyAiLabel`) · `lib/runtime.js` (per-turn enforcement) · tests `test/v19-boundary.smoke.mjs`.
@@ -1109,6 +1133,69 @@ SCROLL 2.7 completes the Gricean triad at the runtime boundary so every conforma
 - **Subset-Safe Compression Invariant (`verifyCompressionInvariant`):** Unlike `verifyClaimsInvariant` (1:1 multiset equality for wording swaps), `verifyCompressionInvariant` enforces `claims(after) ⊆ claims(before)` (zero fabricated or perturbed numbers/dates/codes/links/percents/times) + negation polarity preservation, enabling safe removal of unsolicited paragraphs and links.
 - **Unified Post-Gen Editorial Budget (INV-EC-1):** `ResponseEconomy` runs after grounding and before `PlainSpeak`, sharing a strict maximum of **1 ephemeral post-gen LLM pass per turn** (`effort: 'low'`, `serviceTier: 'fast'`, `ephemeral: true`). Only the clean compressed `finalText` is persisted to session history, eliminating in-context verbosity self-poisoning.
 - **Static Prompt Hygiene (`scroll audit`):** Warns on bloated `SOUL.md` (`>12KB`) and directive conflicts between `SOUL.md` mandatory-link rules and `IDENTITY.economy.links: on_request`.
+
+---
+
+## §52 — Immutable agent packs (`PackResolver`, v2.8)
+
+> Reference impl: `lib/pack.js` — `buildAgentPack`, `verifyAgentPack`, `createPackRegistry`, `scanTextForPackLeaks`, `computePackContentDigest`, `generatePackSigningKeyPair`. Schema `scroll-agent-pack/v1` (`PACK_SCHEMA`). Written down in 2.33; behavior unchanged since 2.8.
+
+A pack is the published, immutable form of an agent: what every tenant of that agent shares.
+- **Allowlist extraction.** A builder **MUST** copy only the agent definition and shared knowledge it is told to include, and **MUST** exclude `USER.md`, any `memory/` folder, `.env` and other secrets, private knowledge folders and tenant business data. A build **MUST** fail when the leak scan finds secrets, private hosts or home paths in what it would ship.
+- **Content address.** A pack is identified by `packId@version` and the SHA-256 of its content; a verifier **MUST** recompute the digest and refuse a pack whose content does not match.
+- **Signature.** A registry configured with a public key and `requireSignature` **MUST** refuse unsigned packs or packs whose Ed25519 signature does not verify.
+- **Read-only at runtime.** A host never writes into a pack directory; per-tenant state lives in the workspace (§53).
+- **Domain packs** (read-only knowledge bundles) and BM25 indexes MAY be embedded and shared across tenants by content hash.
+
+### 52.4 Promotion gate (v2.33)
+Switching a deployment to a new pack records a promotion candidate and grades it.
+- With an eval report, the gate checks `ok`, `passRate` (≥ `minPassRate`, default 0.95), `regressions` (≤ `maxRegressions`, default 0) and `p0PassRate` (= 1 when present); a failed gate **MUST** refuse the switch (`ERR_PROMOTION_GATE_FAILED`).
+- Without an eval report, a caller that requires the gate (`requireGate`) **MUST** be refused (`missing_eval_report`). A caller that does not require it may still switch, but the gate record **MUST** say `ungraded: true` with no `evalSummary`. A runtime **MUST NOT** record an invented pass rate: there is no quality baseline for such a pack, and a drift guard (§77) must treat it as such.
+
+## §53 — Tenant workspaces (`WorkspaceResolver`, v2.8)
+
+> Reference impl: `lib/workspace.js` — `openTenantWorkspace`, `createLayeredKnowledge`, `assertSafeSegment`. Binding schema `scroll-workspace-binding/v1`. Written down in 2.33; behavior unchanged since 2.8.
+
+A workspace holds everything that belongs to one deployment of one tenant, outside any pack:
+`tenants/<tenantId>/deployments/<deploymentId>/` with `binding.json` (active pack, previous pack, epoch), `profile/` (`USER.md`, weight overrides, persona delta), `memory/`, `user-docs/`, `domain-state/` and `runtime/` (sessions, dedupe journals, promotions, telemetry).
+- Tenant and deployment ids **MUST** be single safe path segments; anything that could escape the tenant root is refused (`ERR_PATH_ESCAPE`).
+- `binding.json` **MUST** be written atomically. `switchPack` verifies the target pack (§52), runs the promotion gate (§52.4) and moves the current pack to `previousPack`.
+- `rollbackPack()` re-verifies and re-activates `previousPack` and makes the current pack the new `previousPack`: it is a **swap**, so calling it twice returns to the pack it left. It never touches `memory/`, `profile/`, `user-docs/` or `domain-state/`.
+- Knowledge is layered: tenant `user-docs/` override the pack's read-only knowledge base.
+- `advanceEpoch(n)` only moves the deployment epoch forward (§56).
+
+## §54 — Cross-surface principals (`PrincipalProvider`, v2.8 · v2.25)
+
+> Reference impl: `lib/principal-provider.js` — `createPrincipalProvider`. Store schema `PRINCIPAL_STORE_SCHEMA`. Written down in 2.33.
+
+- A principal is one person known across surfaces (web, chat apps, voice, relays). A verified surface identity maps to one `principalId`, so the same person shares direct-message memory across surfaces; an unlinked sender is always treated as external and isolated.
+- Bindings are scoped by tenant and `workspaceScope`; one tenant's links never resolve in another.
+- The owner principal is bound only through an owner proof the host verifies (`ownerProofVerifier`, `STRICT_OWNER_PROOF_METHODS`); a strict 1-to-1 owner DM check fails closed.
+- Non-owner people MAY link a new surface with a one-time code. One-time codes **MUST NOT** escalate to the owner principal and **MUST NOT** reveal whether an identity exists.
+- `resolveTurnIdentity` returns the trust level, memory user id and effective sender a host passes to the runtime (§42).
+
+## §55 — Opt-in companion tools (`RemoteToolTransport`, v2.8 · v2.17)
+
+> Reference impl: `lib/remote-tool-transport.js` — `createRemoteToolClient`, `createMultiRemoteToolClient`, `createCompanionToolHost`, `createDesktopMutex`, `createAsyncRemoteJobLedger` (`scroll-remote-job/v1`, §62), `verifyCompanionAudit`. Written down in 2.33.
+
+A cloud-hosted agent MAY call tools on a person's own machine only through a companion that person installed and runs.
+- **Policy lives on the machine.** The companion host **MUST** enforce its own tool allowlist, path roots, local approval for high-risk tiers (`external_comm`, `financial`, `destructive`), a local pause switch (`setPaused`) and a per-machine desktop mutex; a cloud request cannot override them.
+- **Fencing.** Calls carry the deployment epoch; a companion **MUST** refuse a call from a stale epoch.
+- **No blind retry.** A side-effecting call whose result was lost after dispatch is recorded `unknown` with `retrySafe: false` and **MUST NOT** be retried automatically.
+- **Audit.** The companion keeps a hash-chained local audit log that `verifyCompanionAudit` can check.
+- Long calls MAY return `202 Accepted` and complete through the remote-job ledger (§62).
+
+## §56 — Managed agent host (`ScrollAgentHost`, v2.8)
+
+> Reference impl: `lib/agent-host.js` — `createScrollAgentHost`, `HOST_PLACEMENTS`. Written down in 2.33.
+
+One host contract for `cloud`, `local-node` and `cloud+companion` placements, combining §52–§55 with the chat runtime (§45).
+- **Ordered turns.** Turns of one session run one at a time, in order; a host runs at most `maxConcurrentTurns` sessions at once. Pack upgrades, rollbacks and reloads wait for running turns and run alone.
+- **Deduplication.** A turn with an `eventId` already handled **MUST NOT** call the model again; it returns the recorded reply (`deduplicated: true`). Scheduled ticks are deduplicated by `jobId` + `scheduledAt`; a tick older than `staleAfterMs` is skipped under `missedPolicy: 'skip'`.
+- **Epoch fencing.** A turn or tick that presents an epoch lower than the deployment's **MUST** be refused (`ERR_STALE_EPOCH`); a higher one advances the deployment epoch. A call that presents no epoch is accepted. Fencing therefore protects against stale hosts that send their epoch; it is not a way to stop an agent (see §78).
+- **Upgrade and rollback** swap the pack (§53) and reboot the runtime without losing tenant memory, `USER.md` or weights; telemetry records `pack_upgraded` / `pack_rolled_back` with the time each step took.
+- **Interrupts.** `interruptTurn` aborts running turns of one session; `resetSession` also clears that session; `close` stops the host for good.
+- **Telemetry.** The host appends one row per turn and tick to `runtime/host-telemetry.jsonl` (with `traceId`, §18.5); `exportTelemetry` returns it with contact details, tokens and home paths redacted (§41.1).
 
 ---
 

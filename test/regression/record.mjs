@@ -27,8 +27,22 @@ if (what === 'surface') {
   s.orphanAllowlist = prev.orphanAllowlist || [];
   write('surface.json', s);
 } else if (what === 'behavior') {
+  // `record.mjs behavior a,b` re-records only scenarios a and b and keeps every other record,
+  // so an intended contract change touches exactly the scenarios it is meant to touch.
   const { runAllScenarios } = await import('./scenarios.mjs');
-  write('behavior.json', await runAllScenarios());
+  const only = process.argv[3] ? process.argv[3].split(',').map((x) => x.trim()).filter(Boolean) : null;
+  const fresh = await runAllScenarios(only);
+  const file = path.join(goldenDir, 'behavior.json');
+  if (only && fs.existsSync(file)) {
+    const prev = JSON.parse(fs.readFileSync(file, 'utf8'));
+    for (const n of only) {
+      if (!fresh.scenarios[n]) { console.error(`unknown scenario ${n}`); process.exit(2); }
+      prev.scenarios[n] = fresh.scenarios[n];
+    }
+    write('behavior.json', prev);
+  } else {
+    write('behavior.json', fresh);
+  }
 } else if (what === 'suite') {
   const { runSuite } = await import('./suite.mjs');
   const r = await runSuite({ record: true });

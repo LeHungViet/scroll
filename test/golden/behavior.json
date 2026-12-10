@@ -2345,17 +2345,12 @@
       "fileCount": 9,
       "gate": {
        "checkedAt": "<n>",
-       "evalSummary": {
-        "ok": true,
-        "p0PassRate": null,
-        "passRate": 1,
-        "passed": 1,
-        "regressions": 0,
-        "total": 1
-       },
+       "evalSummary": null,
        "mutationSummary": null,
        "ok": true,
-       "reasons": []
+       "reasons": [],
+       "ungraded": true,
+       "verdict": "ungraded"
       },
       "metadata": {
        "packId": "helper",
@@ -2380,17 +2375,12 @@
       "fileCount": 9,
       "gate": {
        "checkedAt": "<n>",
-       "evalSummary": {
-        "ok": true,
-        "p0PassRate": null,
-        "passRate": 1,
-        "passed": 1,
-        "regressions": 0,
-        "total": 1
-       },
+       "evalSummary": null,
        "mutationSummary": null,
        "ok": true,
-       "reasons": []
+       "reasons": [],
+       "ungraded": true,
+       "verdict": "ungraded"
       },
       "metadata": {
        "packId": "helper",
@@ -3445,16 +3435,18 @@
      "model",
      "name",
      "ok",
+     "passRate",
      "passed",
      "provider",
      "recordHash",
+     "total",
      "ts",
      "ungraded"
     ],
     "ok": true,
-    "passRate": null,
+    "passRate": 1,
     "passed": 3,
-    "total": null,
+    "total": 3,
     "verdicts": [
      "pass",
      "pass",
