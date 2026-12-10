@@ -3,6 +3,31 @@
 All notable changes to `@agentpro/scroll` and its workspace packages. Versions move in lockstep.
 Releases before 2.32.0 are described in their commit messages and in `SPEC.md`.
 
+## Unreleased — 2.33.0
+
+Work in progress on `release/v2.33`. Everything new in 2.33 is opt-in; without new configuration
+a host sees the 2.32.2 behavior.
+
+### Added
+- **Regression net (`npm run test:regression`).** Recorded on 2.32.2 before any 2.33 change, so
+  later changes can only add to what a host depends on:
+  - `test/v233-regression-surface.smoke.mjs` — every entry point and export (kind, arity,
+    option names and their defaults), every exported constant/enum/default value, every
+    `types/*.d.ts` declaration, every CLI command, and the test files `npm test` / `npm run ci`
+    run. Additions pass; removals and changes fail.
+  - `test/v233-regression-behavior.smoke.mjs` — ten scripted end-to-end scenarios (managed
+    host turns, dedupe, stale epoch, group turn, scheduled tick, pack upgrade/rollback, tool
+    loop, circuit breaker, budget cap, audit chain, promotion, scheduler pause, durable job,
+    memory gate and dream, eval report) replayed with a fixed clock and compared with the
+    recorded results; the system prompt the model receives must stay byte-identical (§13) and
+    a host turn may not make more synchronous file-system calls.
+  - `test/regression/suite.mjs` — runs every `ci` file and fails when a file loses a passing check.
+  - Goldens in `test/golden/`; re-record only on purpose with `node test/regression/record.mjs`.
+
+### Fixed
+- `test/v224-runtime-wiring-and-tg-media.test.mjs` existed but was never run by `npm test` or
+  `npm run ci`. It is now part of both, and the regression net fails on any future orphan test.
+
 ## 2.32.1 — 2026-12-05
 
 A multi-round chat turn now reports the model and the cost of every round. Backward compatible.
