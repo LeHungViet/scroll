@@ -8,7 +8,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { compareAdditive } from './regression/compare.mjs';
+import { compareAdditive, signatureOf } from './regression/compare.mjs';
 import { captureSurface, REPO } from './regression/surface.mjs';
 
 let pass = 0;
@@ -32,6 +32,18 @@ await t('L2 every recorded entry point and export still exists with the same kin
     compareAdditive(names, current.exports[entry], entry, diffs);
   }
   expectNoDiff(diffs.filter((d) => !/: expected .* got .*/.test(d) || /\.(\$fn|arity)\b|was removed/.test(d)), 'exports');
+});
+
+await t('L2 tool: the signature reader ignores comments but keeps strings, templates and regex literals intact', () => {
+  /* eslint-disable */
+  const a = function a({ x = 1, // it's a comment with an apostrophe
+    y = /[//]/, z = 'q//x' } = {}) {};
+  const b = function b(p = `a ${ 1 /* note */ } b`, q = 2) {};
+  const c = function c(r = 4 / 2, s = /a\/b/g) {};
+  assert.deepEqual(signatureOf(a.toString()), { x: '1', y: '/[//]/', z: "'q//x'" });
+  assert.equal(signatureOf(b.toString())['#0'].replace(/\s+/g, ' '), '`a ${ 1 } b`');
+  assert.equal(signatureOf(b.toString())['#1'], '2');
+  assert.deepEqual(signatureOf(c.toString()), { '#0': '4 / 2', '#1': '/a\\/b/g' });
 });
 
 await t('L2 every file reachable through a wildcard entry point (./lib/*) keeps its exports', () => {

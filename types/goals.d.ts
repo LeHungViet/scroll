@@ -38,6 +38,6 @@ export function createGoalStore(opts?: { dir?: string | null; now?: () => Date }
 // Host additions (sec 80): registerGoalProbe(goalId, probe), recordGoalObservation({ goalId, value, observedAt?, actor?, ref?, idempotencyKey? })
 // with the source derived by the host, defineGoal/setGoalStatus with an authorized actor, async reviewGoals().
 
-// sec 31.6 host additions: learnFromOutcomes({ propose, since?, verdicts?, memory?, subject? }),
+// sec 31.7 host additions: learnFromOutcomes({ propose, since?, verdicts?, memory?, subject? }),
 // refreshLessons(), resolveOutcomes(ids). Memory store: openStore({ resolveOutcomes }), dream(sid, { outcomes }),
 // revertDreamBatch(sid, batchId) => { ok, expired, restored, alreadyReverted? }.
