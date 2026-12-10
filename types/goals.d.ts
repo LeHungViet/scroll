@@ -34,3 +34,6 @@ export function createGoalStore(opts?: { dir?: string | null; now?: () => Date }
   reload(): GoalDefinition[];
   files: { goalsFile: string | null; obsFile: string | null };
 };
+
+// Host additions (sec 80): registerGoalProbe(goalId, probe), recordGoalObservation({ goalId, value, observedAt?, actor?, ref?, idempotencyKey? })
+// with the source derived by the host, defineGoal/setGoalStatus with an authorized actor, async reviewGoals().

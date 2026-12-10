@@ -85,6 +85,7 @@ await t('§80 store: changing a target needs an actor and is audited; observatio
   assert.equal(again.getGoal('open_tickets').metric.target, 4, 'persisted');
 });
 
+const TRUSTED = (actor) => (actor && actor.id === 'ticket-system' ? 'system_verified' : null);
 async function makeHost({ userMd = null, plan = [{ text: 'ok' }], hostOpts = {}, withOwner = false } = {}) {
   const dir = fs.mkdtempSync(path.join(tmp, 'h-'));
   const keys = generatePackSigningKeyPair();
@@ -96,7 +97,7 @@ async function makeHost({ userMd = null, plan = [{ text: 'ok' }], hostOpts = {},
   const calls = [];
   const provider = { name: 'scripted', model: 'm', ready: true, supportsTools: true, nativeToolManager: false, async generate(prompt, opts = {}) { calls.push({ prompt: String(prompt), messages: JSON.stringify(opts.messages || []) }); const s = plan[Math.min(calls.length - 1, plan.length - 1)]; return { text: s.text || '', toolCalls: [], usage: { uncachedInputTokens: 10, cachedInputTokens: 0, outputTokens: 2, providerTotalTokens: 12 }, durationMs: 1 }; } };
   const principalProvider = withOwner ? createPrincipalProvider({ storePath: path.join(ws.getPaths().runtimeDir, 'principals.json'), ownerPrincipalId: 'owner_1', initialLinks: [{ principalId: 'owner_1', surface: 'web', externalId: 'owner-web', role: 'owner' }] }) : null;
-  const host = await createScrollAgentHost({ workspace: ws, packRegistry: registry, provider, ...(principalProvider ? { principalProvider } : {}), ...hostOpts });
+  const host = await createScrollAgentHost({ workspace: ws, packRegistry: registry, provider, trustedObservationSource: TRUSTED, ...(principalProvider ? { principalProvider } : {}), ...hostOpts });
   return { host, ws, calls };
 }
 
@@ -138,41 +139,87 @@ await t('§80 host: goals load from USER.md (invalid ones are reported, not fata
   } finally { await host.close(); }
 });
 
-await t('§80 host: a KPI with an outcome becomes a counted observation; review opens one bounded job when behind; achieved goals close', async () => {
+await t('§80 host: a KPI with an outcome becomes a counted observation; review opens one bounded job when behind; achieved goals close and reopen on regression', async () => {
   const jobs = createDurableJobStore({ filePath: path.join(tmp, 'goal-jobs.json') });
-  const { host } = await makeHost({ userMd: USER_MD, hostOpts: { durableJobs: jobs, agentId: 'helper' } });
+  const { host } = await makeHost({ userMd: USER_MD, hostOpts: { durableJobs: jobs, agentId: 'helper' }, withOwner: true });
   try {
-    host.recordGoalObservation({ goalId: 'open_tickets', value: 18, source: 'system_verified', observedAt: new Date(Date.now() - 2 * DAY).toISOString() });
-    const out = host.recordOutcome({ target: { traceId: 'tr-x' }, verdict: 'success', actor: { kind: 'system' }, goalId: 'open_tickets', kpi: { name: 'open_tickets', value: 18 } });
+    host.recordGoalObservation({ goalId: 'open_tickets', value: 18, actor: { id: 'ticket-system' }, observedAt: new Date(Date.now() - 2 * DAY).toISOString() });
+    const out = host.recordOutcome({ target: { traceId: 'tr-x' }, verdict: 'success', actor: { kind: 'system', id: 'ticket-system' }, goalId: 'open_tickets', kpi: { name: 'open_tickets', value: 18 } });
     assert.equal(out.goalObservation.ok, true);
     assert.equal(out.goalObservation.observation.source, 'system_verified');
-    host.recordGoalObservation({ goalId: 'open_tickets', value: 1, source: 'agent_reported' });
-    const r1 = host.reviewGoals();
+    const selfReport = host.recordGoalObservation({ goalId: 'open_tickets', value: 1, actor: { id: 'agent' } });
+    assert.equal(selfReport.observation.source, 'agent_reported');
+    const r1 = await host.reviewGoals();
     assert.notEqual(r1.reviewed[0].status, 'achieved', 'self-report ignored');
     assert.equal(r1.initiatives.length, 1, 'one initiative opened');
     const job = jobs.getJob(r1.initiatives[0].jobId);
     assert.equal(job.origin.type, 'goal');
     assert.equal(job.origin.refId, 'open_tickets');
     assert.equal(job.budget.onExceed, 'pause');
-    const r2 = host.reviewGoals();
+    const r2 = await host.reviewGoals();
     assert.equal(r2.initiatives.length, 0, 'the daily initiative budget is respected');
-    await host.halt({ scope: 'background' });
-    await host.resume();
-    host.recordGoalObservation({ goalId: 'open_tickets', value: 3, source: 'human' });
-    const r3 = host.reviewGoals();
+    host.recordGoalObservation({ goalId: 'open_tickets', value: 3, actor: { principalId: 'owner_1' } });
+    const r3 = await host.reviewGoals();
     assert.equal(r3.reviewed[0].status, 'achieved');
     assert.equal(host.getGoal('open_tickets').status, 'achieved');
+    host.recordGoalObservation({ goalId: 'open_tickets', value: 12, actor: { id: 'ticket-system' } });
+    await host.reviewGoals();
+    assert.equal(host.getGoal('open_tickets').status, 'active', 'a "keep below 5" responsibility reopens when it regresses');
     assert.equal(host.runtime.tools.has?.('goal_define') || host.runtime.tools.has?.('goal_update'), false, 'the agent has no tool to change goals');
   } finally { await host.close(); }
+});
+
+await t('§80 review: sources are derived, not claimed; only authorized actors change goals; probes measure', async () => {
+  const { host } = await makeHost({ userMd: USER_MD, withOwner: true });
+  try {
+    assert.equal(host.recordGoalObservation({ goalId: 'open_tickets', value: 1, source: 'system_verified' }).error, 'ERR_GOAL_SOURCE_IS_DERIVED');
+    const forged = host.recordOutcome({ target: { traceId: 'tr-f' }, verdict: 'success', actor: { kind: 'system', id: 'not-trusted' }, goalId: 'open_tickets', kpi: { name: 'open_tickets', value: 0 } });
+    assert.equal(forged.goalObservation.observation.source, 'agent_reported', 'claiming to be a system does not make a value count');
+    assert.equal(host.defineGoal({ ...TICKETS, goalId: 'g2' }, { actor: 'someone' }).error, 'ERR_GOAL_CHANGE_UNAUTHORIZED');
+    assert.equal(host.defineGoal({ ...TICKETS, goalId: 'g2' }, { actor: { principalId: 'owner_1' } }).ok, true);
+    assert.equal(host.setGoalStatus('g2', 'retired', { actor: 'someone' }).error, 'ERR_GOAL_CHANGE_UNAUTHORIZED');
+    assert.equal(host.setGoalStatus('g2', 'retired', { actor: { principalId: 'owner_1' } }).ok, true);
+    let probed = 0;
+    host.registerGoalProbe('open_tickets', async () => { probed++; return 4; });
+    const r = await host.reviewGoals();
+    assert.equal(probed, 1);
+    assert.equal(r.reviewed.find((x) => x.goalId === 'open_tickets').status, 'achieved', 'a probe reading counts as a machine measurement');
+  } finally { await host.close(); }
+});
+
+await t('§80 review: two processes do not lose each other\'s goals; observation dedupe holds across processes; nested unknown fields are refused', () => {
+  const dir = path.join(tmp, 'shared');
+  const a = createGoalStore({ dir });
+  const b = createGoalStore({ dir });
+  a.defineGoal({ ...TICKETS, goalId: 'ga' });
+  b.defineGoal({ ...TICKETS, goalId: 'gb' });
+  assert.deepEqual(createGoalStore({ dir }).listGoals().map((g) => g.goalId).sort(), ['ga', 'gb']);
+  a.reload(); b.reload();
+  const x = a.recordObservation({ goalId: 'ga', value: 3, source: 'human', idempotencyKey: 'same' });
+  const y = b.recordObservation({ goalId: 'ga', value: 3, source: 'human', idempotencyKey: 'same' });
+  assert.equal(y.deduplicated, true);
+  assert.equal(y.observation.observationId, x.observation.observationId);
+  const n = normalizeGoal({ ...TICKETS, review: { everyMs: 3600000, jitter: 5 }, owner: { principalId: 'o', email: 'x@y.z' } });
+  assert.equal(n.error, 'ERR_GOAL_FIELDS_UNKNOWN');
+  assert.deepEqual(n.rejected.sort(), ['owner.email', 'review.jitter']);
+  assert.equal(a.setGoalStatus('ga', 'paused').error, 'ERR_GOAL_CHANGE_NEEDS_ACTOR');
+});
+
+await t('§80 review: the deadline projection starts from the latest measurement, not from now', () => {
+  const g = normalizeGoal({ goalId: 'p', statement: 'reach 10', metric: { key: 'k', direction: 'up', target: 10 }, by: iso(T0 + 10 * DAY), staleAfterMs: 30 * DAY }).goal;
+  const pts = [{ goalId: 'p', value: 0, observedAt: iso(T0), source: 'human' }, { goalId: 'p', value: 1, observedAt: iso(T0 + DAY), source: 'human' }];
+  const ev = evaluateGoalProgress(g, pts, T0 + 5 * DAY);
+  assert.equal(ev.projectedAtDeadline, 10, 'from day 1 at +1/day, day 10 reaches 10');
+  assert.equal(ev.status, 'on_track');
 });
 
 await t('§80 host: no initiative is opened while background work is halted', async () => {
   const jobs = createDurableJobStore({ filePath: path.join(tmp, 'goal-jobs-2.json') });
   const { host } = await makeHost({ userMd: USER_MD, hostOpts: { durableJobs: jobs, agentId: 'helper' } });
   try {
-    host.recordGoalObservation({ goalId: 'open_tickets', value: 18, source: 'system_verified' });
+    host.recordGoalObservation({ goalId: 'open_tickets', value: 18, actor: { id: 'ticket-system' } });
     await host.halt({ scope: 'background' });
-    assert.equal(host.reviewGoals().initiatives.length, 0);
+    assert.equal((await host.reviewGoals()).initiatives.length, 0);
   } finally { await host.close(); }
 });
 

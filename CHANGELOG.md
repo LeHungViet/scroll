@@ -108,6 +108,10 @@ a host sees the 2.32.2 behavior.
   and opens bounded durable jobs for goals that opt in. A delayed outcome with `goalId` + `kpi`
   becomes an observation. Owners see goal status in Region C. Exports `createGoalStore`,
   `normalizeGoal`, `evaluateGoalProgress`; `scroll user check` validates `goals:`.
+- Observation sources are derived by the host (registered probes, `trustedObservationSource`,
+  the owner), never taken from the caller; goal changes need an authorized actor
+  (`authorizeGoalChange`, default: the owner principal); achieved goals reopen when they
+  regress. `withShortFileLockSync` is exported.
 
 ## 2.32.2 — 2026-12-07
 
