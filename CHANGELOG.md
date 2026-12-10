@@ -99,6 +99,16 @@ a host sees the 2.32.2 behavior.
   containing "token" as a secret, so `gen_ai.usage.input_tokens` / `output_tokens` were stored as
   `[REDACTED]`. Numbers under keys ending in `tokens` are now kept; credentials stay masked.
 
+### Added (goals)
+- **Persistent goals (SPEC §80).** `scroll-goal/v1` + `scroll-goal-observation/v1`: a measurable
+  outcome with a target, deadline, review cadence and budget, declared in `USER.md` (`goals:`) or
+  with `host.defineGoal()`. Observations from a probe, system or person count; the agent's own
+  report never does. `evaluateGoalProgress` (pure) → `on_track | behind | at_risk | achieved |
+  stale | no_data`. `host.reviewGoals()` (no model call) reports changes, closes achieved goals
+  and opens bounded durable jobs for goals that opt in. A delayed outcome with `goalId` + `kpi`
+  becomes an observation. Owners see goal status in Region C. Exports `createGoalStore`,
+  `normalizeGoal`, `evaluateGoalProgress`; `scroll user check` validates `goals:`.
+
 ## 2.32.2 — 2026-12-07
 
 Group conversations: the agent sees the right recent context and speaks only when invited.
