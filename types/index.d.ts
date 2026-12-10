@@ -438,3 +438,6 @@ export * from './halt.d.ts';
 
 // SCROLL 2.33 -- delayed outcomes, trajectories, decision audit (sec 76)
 export * from './outcomes.d.ts';
+
+// SCROLL 2.33 -- persistent goals (sec 80)
+export * from './goals.d.ts';
