@@ -21,5 +21,5 @@ export declare function buildEvalCaseFromTrace(input: {
   now?: () => Date;
   maxReplyChars?: number;
 }): { ok: true; case: PromotedEvalCase } | { ok: false; error: string; rules?: string[]; hint?: string };
-export declare function readTraceTranscript(stateDir: string, traceId: string, opts?: { maxFiles?: number }): object[];
+export declare function readTraceTranscript(stateDir: string, traceId: string, opts?: { maxFiles?: number }): { rows: object[]; files: number; ambiguous: boolean; truncated: boolean };
 // Host: promoteTraceToEval(traceId, { actor, outDir?, id?, forbiddenPatterns?, canaryStrings? }) => { ok, file?, case?, error?, rules? }.

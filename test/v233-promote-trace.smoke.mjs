@@ -17,6 +17,7 @@ import {
   buildEvalCaseFromTrace,
   parseFixture,
   runChatEvals,
+  readTraceTranscript,
 } from '../index.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -51,6 +52,14 @@ await t('§79 a case is built from the trace, redacted, recorded and ungraded', 
   assert.deepEqual(c.fixture.source.outcomes, [{ verdict: 'fail' }]);
   assert.equal(c.fixture.source.packVersion, '1.2.0');
   assert.deepEqual(c.turns[0].checks, []);
+  assert.match(c.id, /^trace-[0-9a-f]{12}$/, 'the case id never carries the trace id itself');
+  const phoneTrace = buildEvalCaseFromTrace({ traceId: 'tr-4155550134', transcriptRows: [{ role: 'user', traceId: 'tr-4155550134', content: 'hi' }] });
+  assert.equal(phoneTrace.error, 'ERR_PROMOTE_TRACE_LEAK', 'contact details anywhere in the case refuse it, the trace id included');
+  const toolName = buildEvalCaseFromTrace({ traceId: 'tr-t', transcriptRows: [{ role: 'user', traceId: 'tr-t', content: 'hi' }], trajectory: { steps: [{ kind: 'tool_call', name: 'lookup_jane@example.com' }] } });
+  assert.equal(toolName.ok, true);
+  assert.doesNotMatch(JSON.stringify(toolName.case), /jane@example\.com/, 'tool names are redacted too');
+  const order = buildEvalCaseFromTrace({ traceId: 'tr-o', transcriptRows: [{ role: 'assistant', traceId: 'tr-o', ts: '2026-01-01T00:00:03Z', content: 'second' }, { role: 'user', traceId: 'tr-o', ts: '2026-01-01T00:00:01Z', content: 'q' }, { role: 'assistant', traceId: 'tr-o', ts: '2026-01-01T00:00:02Z', content: 'first' }] });
+  assert.equal(order.case.observed.reply, 'second', 'rows are ordered by time: the last reply wins');
   const withContact = buildEvalCaseFromTrace({ traceId: 'tr-c', transcriptRows: [{ role: 'user', traceId: 'tr-c', content: 'help?' }, { role: 'assistant', traceId: 'tr-c', content: 'Write to support@shop.example any time.' }] });
   assert.equal(withContact.ok, true, 'the reply is redacted, not refused');
   assert.doesNotMatch(withContact.case.observed.reply, /support@shop\.example/);
@@ -126,8 +135,16 @@ await t('§79 host: an owner promotes a real turn; the transcript carries the tr
     const out = path.join(dir, 'cli-out');
     const stdout = execFileSync(process.execPath, [path.join(ROOT, 'bin', 'scroll.js'), 'eval', 'helper', '--promote-trace', 'tr-real-1', '--state', ws.getPaths().runtimeDir, '--out', out], { encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
     assert.match(stdout, /ungraded/);
-    const cli = JSON.parse(fs.readFileSync(path.join(out, 'trace-tr-real-1.json'), 'utf8'));
+    assert.doesNotMatch(stdout, /tr-real-1/, 'the CLI output does not echo the trace id');
+    const cliFile = path.join(out, path.basename(r.file));
+    const cli = JSON.parse(fs.readFileSync(cliFile, 'utf8'));
     assert.deepEqual(cli.turns, c.turns);
+    assert.equal(fs.statSync(cliFile).mode & 0o777, 0o600, 'the CLI writes the case readable by its owner only');
+    // one trace id in two conversations is refused, never merged
+    await host.handleTurn({ surface: 'web', senderId: 'u2', text: 'first conversation', traceId: 'tr-dup' });
+    await host.handleTurn({ surface: 'web', senderId: 'u3', text: 'second conversation', traceId: 'tr-dup' });
+    assert.equal(host.promoteTraceToEval('tr-dup', { actor: { principalId: 'owner_1' } }).error, 'ERR_TRACE_AMBIGUOUS');
+    assert.equal(readTraceTranscript(ws.getPaths().runtimeDir, 'tr-real-1', { maxFiles: 1 }).truncated, true, 'a capped scan says it is incomplete');
   } finally { await host.close(); }
 });
 
