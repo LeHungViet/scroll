@@ -45,6 +45,38 @@ export async function captureExports(repo = REPO) {
   return surface;
 }
 
+// Wildcard entry points ("./lib/*") make every matching shipped file importable by path, so
+// each one is part of the public surface too. Recorded as name → kind (and arity for
+// functions); values and option lists are already covered through the named entry points.
+export async function captureWildcardModules(repo = REPO) {
+  const pkg = readPackage(repo);
+  const out = { patterns: {}, modules: {} };
+  for (const [key, target] of Object.entries(pkg.exports || {})) {
+    if (!key.includes('*')) continue;
+    out.patterns[key] = typeof target === 'string' ? target : (target.import || target.default || null);
+  }
+  const libDir = path.join(repo, 'lib');
+  const files = [];
+  const walk = (dir) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) walk(p);
+      else if (e.name.endsWith('.js')) files.push(path.relative(repo, p).split(path.sep).join('/'));
+    }
+  };
+  if (Object.keys(out.patterns).length && fs.existsSync(libDir)) walk(libDir);
+  for (const rel of files.sort()) {
+    const mod = await import(pathToFileURL(path.join(repo, rel)).href);
+    const names = {};
+    for (const name of Object.keys(mod).sort()) {
+      const v = mod[name];
+      names[name] = typeof v === 'function' ? { kind: 'function', arity: v.length } : { kind: v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v };
+    }
+    out.modules[`./${rel}`] = names;
+  }
+  return out;
+}
+
 const DTS_EXPORT_RE = /^\s*export\s+(?:declare\s+)?(?:abstract\s+)?(?:function|const|let|var|class|interface|type|enum|namespace)\s+([A-Za-z_$][\w$]*)/gm;
 const DTS_BRACE_RE = /^\s*export\s+(?:type\s+)?\{([^}]*)\}/gm;
 
@@ -98,6 +130,7 @@ export async function captureSurface(repo = REPO) {
     schema: 'scroll-regression-surface/v1',
     version: pkg.version,
     exports: await captureExports(repo),
+    wildcard: await captureWildcardModules(repo),
     types: captureTypes(repo),
     cli: captureCli(repo),
     ciFiles: captureCiFiles(repo, 'ci'),

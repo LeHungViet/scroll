@@ -15,7 +15,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { createRequire } from 'node:module';
+import { createRequire, syncBuiltinESMExports } from 'node:module';
 import {
   scaffold,
   createChatSessionRuntime,
@@ -42,7 +42,9 @@ const require = createRequire(import.meta.url);
 const nodeFs = require('node:fs');
 
 // ── normalization ─────────────────────────────────────────────────────────────────────────
-const VOLATILE_KEY = /(^|_)(ts|at)$|At$|Ms$|ms$|^duration|Duration|latency|Latency|elapsed|Elapsed|^lag|Lag$|age$|Age$|^time$|Time$|^when$|seconds$|uptime/i;
+// Only values that come from the wall clock or a stopwatch are masked. Configured durations
+// (leaseMs, everyMs, staleAfterMs …) are contract and stay compared.
+const VOLATILE_KEY = /^(ts|(?:avg|p50|p95|p99|max|min|total)?[dD]urationMs|totalReloadMs|latencyMs|elapsedMs|lagMs|ms|took|tookMs|startedAt|endedAt|finishedAt|receivedAt|syncedAt|checkedAt|mtimeMs|ageMs|uptimeMs|t0)$/;
 const HASH_KEY = /sha256|^hash$|Hash$|^mac$|signature|^sig$|publicKey|privateKey|keyId|fingerprint|anchor|Token$|^token$|nonce|secret/i;
 
 export function normalize(value, ctx, key = '') {
@@ -122,7 +124,7 @@ function scriptedProvider(steps, ctx, { model = 'scripted-1' } = {}) {
       if (process.env.SCROLL_REGRESS_DUMP) fs.appendFileSync(process.env.SCROLL_REGRESS_DUMP, `\n=====${ctx.name}#${calls.length}\n` + normalizeText(system, ctx));
       calls.push({
         systemHash: sha(normalizeText(system, ctx)),
-        systemChars: system.length,
+        systemChars: normalizeText(system, ctx).length,
         messageRoles: Array.isArray(opts.messages) ? opts.messages.map((m) => m.role) : [],
         lastUser: normalizeText(lastUserText(prompt, opts.messages), ctx).slice(0, 400),
         toolNames: Array.isArray(opts.tools) ? opts.tools.map((x) => x.name || x.function?.name).filter(Boolean).sort() : [],
@@ -167,18 +169,20 @@ function rowShape(rows) {
   return rows.map((r) => ({ kind: r.kind || r.type || r.event || null, keys: Object.keys(r).sort() }));
 }
 
-// Count synchronous fs calls made while `fn` runs (L6). Async I/O is not counted.
+// Count synchronous fs calls made while `fn` runs (L6): every *Sync export of node:fs, with
+// the ESM named-import bindings resynced so modules that import { readFileSync } are counted too.
 async function countSyncFs(fn) {
-  const names = ['readFileSync', 'writeFileSync', 'appendFileSync', 'existsSync', 'statSync', 'readdirSync', 'renameSync', 'openSync', 'mkdirSync', 'rmSync', 'unlinkSync'];
+  const names = Object.keys(nodeFs).filter((n) => n.endsWith('Sync') && typeof nodeFs[n] === 'function').sort();
   const counts = Object.fromEntries(names.map((n) => [n, 0]));
   const orig = {};
   for (const n of names) {
     orig[n] = nodeFs[n];
     nodeFs[n] = function patched(...args) { counts[n]++; return orig[n].apply(this, args); };
   }
+  syncBuiltinESMExports();
   let result;
-  try { result = await fn(); } finally { for (const n of names) nodeFs[n] = orig[n]; }
-  return { result, counts };
+  try { result = await fn(); } finally { for (const n of names) nodeFs[n] = orig[n]; syncBuiltinESMExports(); }
+  return { result, counts: Object.fromEntries(Object.entries(counts).filter(([, v]) => v > 0)) };
 }
 
 // ── fixtures ──────────────────────────────────────────────────────────────────────────────

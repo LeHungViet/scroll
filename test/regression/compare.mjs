@@ -8,7 +8,7 @@
 // Encoding rules shared with the recorders:
 //   · plain objects  → every baseline key must exist in current and compare recursively;
 //   · { $set: [...] } → a serialized Set: every baseline member must still be a member;
-//   · arrays of primitives (enum-like) → every baseline element must still be present;
+//   · arrays of primitives → baseline elements must remain, in order (insertions allowed);
 //   · other arrays   → same length, compared element by element;
 //   · primitives     → strictly equal.
 
@@ -27,8 +27,20 @@ export function compareAdditive(baseline, current, at = '$', out = []) {
   if (Array.isArray(baseline)) {
     if (!Array.isArray(current)) { out.push(`${at}: expected an array, got ${fmt(current)}`); return out; }
     if (baseline.every(isPrimitive) && current.every(isPrimitive)) {
-      const cur = new Set(current.map((v) => JSON.stringify(v)));
-      for (const m of baseline) if (!cur.has(JSON.stringify(m))) out.push(`${at}: element ${fmt(m)} was removed`);
+      // Ordered: every baseline element must still appear, in the same relative order and with
+      // the same multiplicity (a subsequence). Insertions pass; removals and reorders fail.
+      let j = 0;
+      for (const m of baseline) {
+        const key = JSON.stringify(m);
+        while (j < current.length && JSON.stringify(current[j]) !== key) j++;
+        if (j >= current.length) {
+          const want = baseline.filter((v) => JSON.stringify(v) === key).length;
+          const have = current.filter((v) => JSON.stringify(v) === key).length;
+          out.push(`${at}: element ${fmt(m)} ${have >= want ? 'moved out of its recorded order' : 'was removed'}`);
+          return out;
+        }
+        j++;
+      }
       return out;
     }
     if (baseline.length !== current.length) {
@@ -77,6 +89,10 @@ export function encodeValue(value, depth = 0, seen = new WeakSet()) {
   if (depth > 6) return { $deep: true };
   if (seen.has(value)) return { $cycle: true };
   seen.add(value);
+  try { return encodeObject(value, depth, seen); } finally { seen.delete(value); }
+}
+
+function encodeObject(value, depth, seen) {
   if (value instanceof Set) {
     return { $set: [...value].map((v) => encodeValue(v, depth + 1, seen)).sort(byJson) };
   }
@@ -102,6 +118,8 @@ function byJson(a, b) { const x = JSON.stringify(a); const y = JSON.stringify(b)
 // source text of its default ("" when none), so renaming or dropping an option, or changing a
 // default, shows up as an incompatible change while adding an option stays additive.
 export function signatureOf(src) {
+  const arrowSingle = src.match(/^\s*(?:async\s+)?([A-Za-z_$][\w$]*)\s*=>/);
+  if (arrowSingle) return { '#0': '' };
   const open = src.indexOf('(');
   if (open < 0) return null;
   const head = src.slice(0, open);

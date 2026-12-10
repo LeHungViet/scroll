@@ -52,7 +52,8 @@ for (const [name, base] of Object.entries(golden.scenarios)) {
   }
   if (base[SYNC_FS]) {
     await t(`L6 ${name}: a host turn makes no more synchronous file-system calls than before`, () => {
-      const over = Object.entries(base[SYNC_FS]).filter(([k, v]) => (cur?.[SYNC_FS]?.[k] ?? 0) > v).map(([k, v]) => `${k}: ${v} → ${cur[SYNC_FS][k]}`);
+      const keys = new Set([...Object.keys(base[SYNC_FS]), ...Object.keys(cur?.[SYNC_FS] || {})]);
+      const over = [...keys].filter((k) => (cur?.[SYNC_FS]?.[k] ?? 0) > (base[SYNC_FS][k] ?? 0)).map((k) => `${k}: ${base[SYNC_FS][k] ?? 0} → ${cur[SYNC_FS][k]}`);
       assert.equal(over.length, 0, `more sync fs calls per turn: ${over.join(', ')}`);
     });
   }

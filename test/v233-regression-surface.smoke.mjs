@@ -34,6 +34,18 @@ await t('L2 every recorded entry point and export still exists with the same kin
   expectNoDiff(diffs.filter((d) => !/: expected .* got .*/.test(d) || /\.(\$fn|arity)\b|was removed/.test(d)), 'exports');
 });
 
+await t('L2 every file reachable through a wildcard entry point (./lib/*) keeps its exports', () => {
+  const diffs = [];
+  for (const [k, v] of Object.entries(golden.wildcard?.patterns || {})) {
+    if (current.wildcard?.patterns?.[k] !== v) diffs.push(`exports[${k}]: ${JSON.stringify(v)} → ${JSON.stringify(current.wildcard?.patterns?.[k])}`);
+  }
+  for (const [mod, names] of Object.entries(golden.wildcard?.modules || {})) {
+    if (!current.wildcard?.modules?.[mod]) { diffs.push(`${mod}: module was removed`); continue; }
+    compareAdditive(names, current.wildcard.modules[mod], mod, diffs);
+  }
+  expectNoDiff(diffs, 'wildcard modules');
+});
+
 await t('L3 every recorded constant, enum and default keeps its recorded value (additions allowed)', () => {
   const diffs = [];
   for (const [entry, names] of Object.entries(golden.exports)) {
@@ -71,10 +83,17 @@ await t('L1 every recorded test file is still run by `npm test` and `npm run ci`
 await t('L1 no test file under test/ is an orphan outside the ci script', () => {
   const cur = new Set(current.ciFiles);
   const allowed = new Set(golden.orphanAllowlist || []);
-  const orphans = fs.readdirSync(path.join(REPO, 'test'))
-    .filter((f) => /\.(smoke\.mjs|test\.m?js)$/.test(f))
-    .map((f) => `test/${f}`)
-    .filter((f) => !cur.has(f) && !allowed.has(f));
+  const found = [];
+  const walk = (dir) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (e.name === 'node_modules') continue;
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) walk(p);
+      else if (/\.(smoke\.mjs|test\.m?js)$/.test(e.name)) found.push(path.relative(REPO, p).split(path.sep).join('/'));
+    }
+  };
+  walk(path.join(REPO, 'test'));
+  const orphans = found.filter((f) => !cur.has(f) && !allowed.has(f));
   expectNoDiff(orphans.map((f) => `orphan test: ${f}`), 'orphans');
 });
 

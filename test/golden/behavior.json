@@ -11,7 +11,7 @@
      "stateSchemaVersion": 1,
      "version": "1.0.0"
     },
-    "createdAt": "<n>",
+    "createdAt": "<ts>",
     "deploymentId": "dep-1",
     "epoch": 1,
     "previousPack": {
@@ -25,7 +25,7 @@
     "schema": "scroll-workspace-binding/v1",
     "stateSchemaVersion": 1,
     "tenantId": "tenant-a",
-    "updatedAt": "<n>"
+    "updatedAt": "<ts>"
    },
    "describeKeys": [
     "attachRemoteClient",
@@ -151,7 +151,7 @@
      "appendDelayMs": null,
      "bubblePlans": [
       {
-       "delayMs": "<n>",
+       "delayMs": 0,
        "text": "Group reply."
       }
      ],
@@ -187,7 +187,7 @@
      "messageRoles": [
       "user"
      ],
-     "systemChars": 2172,
+     "systemChars": 2161,
      "systemHash": "ed0168fe2094e8a3",
      "toolNames": [
       "knowledge_list",
@@ -209,7 +209,7 @@
       "assistant",
       "user"
      ],
-     "systemChars": 2172,
+     "systemChars": 2161,
      "systemHash": "ed0168fe2094e8a3",
      "toolNames": [
       "knowledge_list",
@@ -229,7 +229,7 @@
      "messageRoles": [
       "user"
      ],
-     "systemChars": 2079,
+     "systemChars": 2068,
      "systemHash": "ef3deed602b58d3d",
      "toolNames": [
       "exec",
@@ -254,7 +254,7 @@
      "messageRoles": [
       "user"
      ],
-     "systemChars": 2174,
+     "systemChars": 2163,
      "systemHash": "f782bcbeab534be8",
      "toolNames": [
       "knowledge_list",
@@ -278,7 +278,7 @@
       "assistant",
       "user"
      ],
-     "systemChars": 2172,
+     "systemChars": 2161,
      "systemHash": "7d7ea7ac19ea9b36",
      "toolNames": [
       "knowledge_list",
@@ -304,7 +304,7 @@
       "assistant",
       "user"
      ],
-     "systemChars": 2172,
+     "systemChars": 2161,
      "systemHash": "ed0168fe2094e8a3",
      "toolNames": [
       "knowledge_list",
@@ -376,11 +376,11 @@
     },
     "channelPolicy": {
      "activeLatchEnabled": true,
-     "activeLatchWindowMs": "<n>",
+     "activeLatchWindowMs": 240000,
      "allowGroups": true,
      "debounceFastPathPattern": null,
-     "debounceMaxWaitMs": "<n>",
-     "debounceQuietMs": "<n>",
+     "debounceMaxWaitMs": 12000,
+     "debounceQuietMs": 3000,
      "groupPolicy": "mention",
      "mentionPatterns": [],
      "softAliasLabels": [],
@@ -537,7 +537,7 @@
       "jobId": "daily",
       "kind": "cron_tick",
       "missedPolicy": "skip",
-      "scheduledAt": "<n>",
+      "scheduledAt": "<ts>",
       "ts": "<n>"
      },
      {
@@ -630,7 +630,7 @@
       }
      }
     ],
-    "exportedAt": "<n>",
+    "exportedAt": "<ts>",
     "placement": "cloud",
     "redacted": true,
     "schema": "scroll-host-telemetry/v1",
@@ -953,7 +953,7 @@
       "appendDelayMs": null,
       "bubblePlans": [
        {
-        "delayMs": "<n>",
+        "delayMs": 0,
         "text": "Tick reply."
        }
       ],
@@ -978,7 +978,7 @@
       "voiceRole": "assistant"
      }
     },
-    "scheduledAt": "<n>",
+    "scheduledAt": "<ts>",
     "skipped": false
    },
    "tickDuplicate": {
@@ -991,7 +991,7 @@
     "deduplicated": true,
     "jobId": "daily",
     "ok": true,
-    "scheduledAt": "<n>",
+    "scheduledAt": "<ts>",
     "skipped": false
    },
    "turn1": {
@@ -1059,7 +1059,7 @@
      "appendDelayMs": null,
      "bubblePlans": [
       {
-       "delayMs": "<n>",
+       "delayMs": 0,
        "text": "Turn one reply."
       }
      ],
@@ -1086,16 +1086,21 @@
    },
    "turn1SyncFs": {
     "appendFileSync": 6,
+    "closeSync": 26,
     "existsSync": 45,
+    "fstatSync": 4,
+    "fsyncSync": 8,
+    "lstatSync": 5,
     "mkdirSync": 21,
     "openSync": 26,
     "readFileSync": 12,
+    "readSync": 4,
     "readdirSync": 14,
     "renameSync": 7,
     "rmSync": 5,
     "statSync": 4,
-    "unlinkSync": 0,
-    "writeFileSync": 19
+    "writeFileSync": 19,
+    "writeSync": 18
    },
    "turn2": {
     "aborted": false,
@@ -1162,7 +1167,7 @@
      "appendDelayMs": null,
      "bubblePlans": [
       {
-       "delayMs": "<n>",
+       "delayMs": 0,
        "text": "Turn two reply."
       }
      ],
@@ -1238,7 +1243,7 @@
      "appendDelayMs": null,
      "bubblePlans": [
       {
-       "delayMs": "<n>",
+       "delayMs": 0,
        "text": "After rollback."
       }
      ],
@@ -1328,7 +1333,7 @@
      "appendDelayMs": null,
      "bubblePlans": [
       {
-       "delayMs": "<n>",
+       "delayMs": 0,
        "text": "After upgrade."
       }
      ],
@@ -1504,7 +1509,7 @@
      "messageRoles": [
       "user"
      ],
-     "systemChars": 2686,
+     "systemChars": 2683,
      "systemHash": "1b5ac7ae4e48f6bb",
      "toolNames": [
       "list_dir",
@@ -1521,7 +1526,7 @@
       "assistant",
       "tool"
      ],
-     "systemChars": 2686,
+     "systemChars": 2683,
      "systemHash": "1b5ac7ae4e48f6bb",
      "toolNames": [
       "list_dir",
@@ -1540,7 +1545,7 @@
       "assistant",
       "user"
      ],
-     "systemChars": 2686,
+     "systemChars": 2683,
      "systemHash": "1b5ac7ae4e48f6bb",
      "toolNames": [
       "list_dir",
@@ -1555,7 +1560,7 @@
      "messageRoles": [
       "user"
      ],
-     "systemChars": 2686,
+     "systemChars": 2683,
      "systemHash": "1b5ac7ae4e48f6bb",
      "toolNames": [
       "list_dir",
@@ -1572,7 +1577,7 @@
       "assistant",
       "tool"
      ],
-     "systemChars": 2686,
+     "systemChars": 2683,
      "systemHash": "1b5ac7ae4e48f6bb",
      "toolNames": [
       "list_dir",
@@ -1591,7 +1596,7 @@
       "assistant",
       "tool"
      ],
-     "systemChars": 2686,
+     "systemChars": 2683,
      "systemHash": "1b5ac7ae4e48f6bb",
      "toolNames": [
       "list_dir",
@@ -1612,7 +1617,7 @@
       "assistant",
       "tool"
      ],
-     "systemChars": 2686,
+     "systemChars": 2683,
      "systemHash": "1b5ac7ae4e48f6bb",
      "toolNames": [
       "list_dir",
@@ -2296,7 +2301,7 @@
      "stateSchemaVersion": 1,
      "version": "1.1.0"
     },
-    "createdAt": "<n>",
+    "createdAt": "<ts>",
     "deploymentId": "d",
     "epoch": 1,
     "previousPack": {
@@ -2310,7 +2315,7 @@
     "schema": "scroll-workspace-binding/v1",
     "stateSchemaVersion": 1,
     "tenantId": "t",
-    "updatedAt": "<n>"
+    "updatedAt": "<ts>"
    },
    "gateDocs": [
     {
@@ -2321,11 +2326,11 @@
       "previousManifest": {
        "candidateId": "pack-helper-1.0.0-5f4e7ad9",
        "manifestId": "rb-<ts>-<id>",
-       "promotedAt": "<n>",
+       "promotedAt": "<ts>",
        "sha256": "<hash>",
        "snapshotDir": "<tmp>/packs/helper/1.0.0"
       },
-      "promotedAt": "<n>",
+      "promotedAt": "<ts>",
       "rolledBackFrom": "pack-helper-1.0.0-5f4e7ad9",
       "schema": "scroll-active-manifest/v1",
       "sha256": "<hash>",
@@ -2336,7 +2341,7 @@
     {
      "doc": {
       "candidateId": "pack-helper-1.0.0-5f4e7ad9",
-      "createdAt": "<n>",
+      "createdAt": "<ts>",
       "fileCount": 9,
       "gate": {
        "checkedAt": "<n>",
@@ -2357,21 +2362,21 @@
        "stateSchemaVersion": 1,
        "version": "1.0.0"
       },
-      "promotedAt": "<n>",
+      "promotedAt": "<ts>",
       "schema": "scroll-promotion-candidate/v1",
       "sha256": "<hash>",
       "shadow": null,
       "snapshotDir": "<tmp>/packs/helper/1.0.0",
       "status": "promoted",
       "totalBytes": 9075,
-      "updatedAt": "<n>"
+      "updatedAt": "<ts>"
      },
      "f": "promotions/candidates/pack-helper-1.0.0-5f4e7ad9.json"
     },
     {
      "doc": {
       "candidateId": "pack-helper-1.1.0-d8516b9e",
-      "createdAt": "<n>",
+      "createdAt": "<ts>",
       "fileCount": 9,
       "gate": {
        "checkedAt": "<n>",
@@ -2392,14 +2397,14 @@
        "stateSchemaVersion": 1,
        "version": "1.1.0"
       },
-      "promotedAt": "<n>",
+      "promotedAt": "<ts>",
       "schema": "scroll-promotion-candidate/v1",
       "sha256": "<hash>",
       "shadow": null,
       "snapshotDir": "<tmp>/packs/helper/1.1.0",
       "status": "promoted",
       "totalBytes": 9075,
-      "updatedAt": "<n>"
+      "updatedAt": "<ts>"
      },
      "f": "promotions/candidates/pack-helper-1.1.0-d8516b9e.json"
     }
@@ -2474,10 +2479,10 @@
   "scheduler_pause_tick": {
    "addAt": {
     "agentName": null,
-    "at": "<n>",
+    "at": "<ts>",
     "budgetBucket": "background",
     "consecutiveFailures": 0,
-    "createdAt": "<n>",
+    "createdAt": "<ts>",
     "cron": null,
     "dailyDateKey": null,
     "dailyProbeRuns": 0,
@@ -2506,14 +2511,14 @@
     "serviceTier": "standard",
     "targetChatId": null,
     "tz": "UTC",
-    "updatedAt": "<n>"
+    "updatedAt": "<ts>"
    },
    "addEvery": {
     "agentName": null,
     "at": null,
     "budgetBucket": "background",
     "consecutiveFailures": 0,
-    "createdAt": "<n>",
+    "createdAt": "<ts>",
     "cron": null,
     "dailyDateKey": null,
     "dailyProbeRuns": 0,
@@ -2521,7 +2526,7 @@
     "deferOnFocus": false,
     "deliveryMode": "direct",
     "enabled": true,
-    "everyMs": "<n>",
+    "everyMs": 60000,
     "id": "every-min",
     "lastCheckedAt": null,
     "lastError": null,
@@ -2542,7 +2547,7 @@
     "serviceTier": "standard",
     "targetChatId": null,
     "tz": "UTC",
-    "updatedAt": "<n>"
+    "updatedAt": "<ts>"
    },
    "fired": [
     "every-min",
@@ -2554,7 +2559,7 @@
      "at": null,
      "budgetBucket": "background",
      "consecutiveFailures": 0,
-     "createdAt": "<n>",
+     "createdAt": "<ts>",
      "cron": null,
      "dailyDateKey": "2026-01-15",
      "dailyProbeRuns": 0,
@@ -2562,12 +2567,12 @@
      "deferOnFocus": false,
      "deliveryMode": "direct",
      "enabled": true,
-     "everyMs": "<n>",
+     "everyMs": 60000,
      "id": "every-min",
-     "lastCheckedAt": "<n>",
+     "lastCheckedAt": "<ts>",
      "lastError": null,
      "lastMinuteKey": "<ts>",
-     "lastRunAt": "<n>",
+     "lastRunAt": "<ts>",
      "lastSkipReason": null,
      "lastStatus": "ok",
      "llmRuns": 1,
@@ -2583,14 +2588,14 @@
      "serviceTier": "standard",
      "targetChatId": null,
      "tz": "UTC",
-     "updatedAt": "<n>"
+     "updatedAt": "<ts>"
     },
     {
      "agentName": null,
-     "at": "<n>",
+     "at": "<ts>",
      "budgetBucket": "background",
      "consecutiveFailures": 0,
-     "createdAt": "<n>",
+     "createdAt": "<ts>",
      "cron": null,
      "dailyDateKey": "2026-01-15",
      "dailyProbeRuns": 0,
@@ -2600,10 +2605,10 @@
      "enabled": false,
      "everyMs": null,
      "id": "once",
-     "lastCheckedAt": "<n>",
+     "lastCheckedAt": "<ts>",
      "lastError": null,
      "lastMinuteKey": "<ts>",
-     "lastRunAt": "<n>",
+     "lastRunAt": "<ts>",
      "lastSkipReason": null,
      "lastStatus": "ok",
      "llmRuns": 1,
@@ -2619,7 +2624,7 @@
      "serviceTier": "standard",
      "targetChatId": null,
      "tz": "UTC",
-     "updatedAt": "<n>"
+     "updatedAt": "<ts>"
     }
    ],
    "methods": [
@@ -2710,7 +2715,7 @@
      "budget": {
       "consecutiveFailures": 0,
       "dailyDateKey": "2026-01-15",
-      "expiresAtMs": "<n>",
+      "expiresAtMs": 1769050801000,
       "horizonDays": 7,
       "implicitYields": 0,
       "maxActiveMinutes": 60,
@@ -2739,7 +2744,7 @@
       ],
       "immutableGoal": "Prepare the weekly report",
       "lastObservedAtMs": null,
-      "lastWokeAtMs": "<n>",
+      "lastWokeAtMs": 1768446003000,
       "milestone": "queued",
       "nextAction": "Prepare the weekly report",
       "progressSummary": "",
@@ -2750,8 +2755,8 @@
        "[GOAL] Prepare the weekly report"
       ]
      },
-     "createdAt": "<n>",
-     "createdAtMs": "<n>",
+     "createdAt": "<ts>",
+     "createdAtMs": 1768446001000,
      "effectIntents": {},
      "eventInbox": [],
      "intentRev": 1,
@@ -2759,10 +2764,10 @@
      "jobId": "job_<id>",
      "lastProgressPushAtMs": null,
      "lease": {
-      "acquiredAtMs": "<n>",
+      "acquiredAtMs": 1768446003000,
       "claimedEventIds": [],
-      "expiresAt": "<n>",
-      "expiresAtMs": "<n>",
+      "expiresAt": "<ts>",
+      "expiresAtMs": 1768446063000,
       "leaseToken": "<hash>",
       "ownerId": "w1"
      },
@@ -2792,15 +2797,15 @@
      "steeringPending": [],
      "tempoTier": "micro",
      "tenantId": "t1",
-     "updatedAt": "<n>",
-     "updatedAtMs": "<n>",
+     "updatedAt": "<ts>",
+     "updatedAtMs": 1768446003000,
      "waitGeneration": 0,
      "waitingFor": null,
      "wake": {
       "etaMs": null,
       "negativeProbes": 0,
-      "nextReviewAt": "<n>",
-      "nextReviewAtMs": "<n>",
+      "nextReviewAt": "<ts>",
+      "nextReviewAtMs": 1768446001000,
       "probeArgs": null,
       "probeName": null,
       "slaDeadlineMs": null,
@@ -2836,7 +2841,7 @@
      "budget": {
       "consecutiveFailures": 0,
       "dailyDateKey": "2026-01-15",
-      "expiresAtMs": "<n>",
+      "expiresAtMs": 1769050801000,
       "horizonDays": 7,
       "implicitYields": 0,
       "maxActiveMinutes": 60,
@@ -2865,7 +2870,7 @@
       ],
       "immutableGoal": "Prepare the weekly report",
       "lastObservedAtMs": null,
-      "lastWokeAtMs": "<n>",
+      "lastWokeAtMs": 1768446003000,
       "milestone": "queued",
       "nextAction": "Prepare the weekly report",
       "progressSummary": "",
@@ -2876,12 +2881,12 @@
        "[GOAL] Prepare the weekly report"
       ]
      },
-     "createdAt": "<n>",
-     "createdAtMs": "<n>",
+     "createdAt": "<ts>",
+     "createdAtMs": 1768446001000,
      "effectIntents": {},
      "eventInbox": [],
      "finalReport": {
-      "completedAt": "<n>",
+      "completedAt": "<ts>",
       "deliverables": [
        "sent"
       ],
@@ -2921,8 +2926,8 @@
      "steeringPending": [],
      "tempoTier": "micro",
      "tenantId": "t1",
-     "updatedAt": "<n>",
-     "updatedAtMs": "<n>",
+     "updatedAt": "<ts>",
+     "updatedAtMs": 1768446005000,
      "waitGeneration": 0,
      "waitingFor": null,
      "wake": {
@@ -2970,7 +2975,7 @@
      "budget": {
       "consecutiveFailures": 0,
       "dailyDateKey": "2026-01-15",
-      "expiresAtMs": "<n>",
+      "expiresAtMs": 1769050801000,
       "horizonDays": 7,
       "implicitYields": 0,
       "maxActiveMinutes": 60,
@@ -3010,8 +3015,8 @@
        "[GOAL] Prepare the weekly report"
       ]
      },
-     "createdAt": "<n>",
-     "createdAtMs": "<n>",
+     "createdAt": "<ts>",
+     "createdAtMs": 1768446001000,
      "effectIntents": {},
      "eventInbox": [],
      "intentRev": 1,
@@ -3045,15 +3050,15 @@
      "steeringPending": [],
      "tempoTier": "micro",
      "tenantId": "t1",
-     "updatedAt": "<n>",
-     "updatedAtMs": "<n>",
+     "updatedAt": "<ts>",
+     "updatedAtMs": 1768446001000,
      "waitGeneration": 0,
      "waitingFor": null,
      "wake": {
       "etaMs": null,
       "negativeProbes": 0,
-      "nextReviewAt": "<n>",
-      "nextReviewAtMs": "<n>",
+      "nextReviewAt": "<ts>",
+      "nextReviewAtMs": 1768446001000,
       "probeArgs": null,
       "probeName": null,
       "slaDeadlineMs": null,
@@ -3086,7 +3091,7 @@
      "budget": {
       "consecutiveFailures": 0,
       "dailyDateKey": "2026-01-15",
-      "expiresAtMs": "<n>",
+      "expiresAtMs": 1769050801000,
       "horizonDays": 7,
       "implicitYields": 0,
       "maxActiveMinutes": 60,
@@ -3126,8 +3131,8 @@
        "[GOAL] Prepare the weekly report"
       ]
      },
-     "createdAt": "<n>",
-     "createdAtMs": "<n>",
+     "createdAt": "<ts>",
+     "createdAtMs": 1768446001000,
      "effectIntents": {},
      "eventInbox": [],
      "intentRev": 1,
@@ -3161,15 +3166,15 @@
      "steeringPending": [],
      "tempoTier": "micro",
      "tenantId": "t1",
-     "updatedAt": "<n>",
-     "updatedAtMs": "<n>",
+     "updatedAt": "<ts>",
+     "updatedAtMs": 1768446001000,
      "waitGeneration": 0,
      "waitingFor": null,
      "wake": {
       "etaMs": null,
       "negativeProbes": 0,
-      "nextReviewAt": "<n>",
-      "nextReviewAtMs": "<n>",
+      "nextReviewAt": "<ts>",
+      "nextReviewAtMs": 1768446001000,
       "probeArgs": null,
       "probeName": null,
       "slaDeadlineMs": null,
@@ -3200,7 +3205,7 @@
     "budget": {
      "consecutiveFailures": 0,
      "dailyDateKey": "2026-01-15",
-     "expiresAtMs": "<n>",
+     "expiresAtMs": 1769050801000,
      "horizonDays": 7,
      "implicitYields": 0,
      "maxActiveMinutes": 60,
@@ -3229,7 +3234,7 @@
      ],
      "immutableGoal": "Prepare the weekly report",
      "lastObservedAtMs": null,
-     "lastWokeAtMs": "<n>",
+     "lastWokeAtMs": 1768446003000,
      "milestone": "queued",
      "nextAction": "Prepare the weekly report",
      "progressSummary": "",
@@ -3240,12 +3245,12 @@
       "[GOAL] Prepare the weekly report"
      ]
     },
-    "createdAt": "<n>",
-    "createdAtMs": "<n>",
+    "createdAt": "<ts>",
+    "createdAtMs": 1768446001000,
     "effectIntents": {},
     "eventInbox": [],
     "finalReport": {
-     "completedAt": "<n>",
+     "completedAt": "<ts>",
      "deliverables": [
       "sent"
      ],
@@ -3285,8 +3290,8 @@
     "steeringPending": [],
     "tempoTier": "micro",
     "tenantId": "t1",
-    "updatedAt": "<n>",
-    "updatedAtMs": "<n>",
+    "updatedAt": "<ts>",
+    "updatedAtMs": 1768446005000,
     "waitGeneration": 0,
     "waitingFor": null,
     "wake": {
