@@ -5,6 +5,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {
+  classifyAuditDecision,
+  createAuditChain,
   scaffold,
   generatePackSigningKeyPair,
   buildAgentPack,
@@ -128,7 +130,7 @@ await t('§76.3 refused calls are audited as blocked, with the rule that refused
     await host.handleTurn({ surface: 'web', senderId: 'u1', text: 'look', traceId: 'trace-deny' });
     const rows = readJsonl(path.join(ws.getPaths().runtimeDir, 'audit.jsonl')).filter((a) => a.traceId === 'trace-deny');
     assert.equal(rows[0].verdict, 'blocked');
-    assert.equal(rows[0].policyRef.ruleId, 'tool_group_disabled');
+    assert.equal(rows[0].policyRef.ruleId, 'tool_gate.tool_group_disabled');
   } finally { await host.close(); }
 });
 
@@ -166,6 +168,50 @@ await t('§41.1 strict key matching masks secrets without masking counters', () 
   assert.equal(isSensitiveKey('apiKey'), true);
   assert.equal(isSensitiveKey('bot_token'), true);
   assert.deepEqual(redactValue({ passRate: 0.9, outputTokens: 12, accessToken: 'abc' }), { passRate: 0.9, outputTokens: 12, accessToken: '[REDACTED]' });
+});
+
+await t('§76 review: nested unknown fields are refused; stored outcomes are not re-redacted; in-lock dedupe returns the stored row', () => {
+  const r = normalizeDelayedOutcome({ target: { traceId: 't', secretNote: 'x' }, verdict: 'fail', actor: { kind: 'owner', role: 'cfo' }, kpi: { name: 'k', value: 1, unit: 'usd' } });
+  assert.equal(r.error, 'ERR_OUTCOME_FIELDS_UNKNOWN');
+  assert.deepEqual(r.rejected.sort(), ['actor.role', 'kpi.unit', 'target.secretNote']);
+  const file = path.join(tmp, 'o2.jsonl');
+  const led = createOutcomeLedger({ filePath: file });
+  const out = led.record({ target: { traceId: 't2' }, verdict: 'success', actor: { kind: 'system' }, evidenceRef: { outputTokens: 5, passRate: 0.9, tokenHash: 'h1' } });
+  assert.deepEqual(readJsonl(file)[0].outcome.evidenceRef, { outputTokens: 5, passRate: 0.9, tokenHash: 'h1' }, 'values are not masked by a second, legacy redaction pass');
+  assert.equal(out.outcome.evidenceRef.outputTokens, 5);
+  const chainFile = path.join(tmp, 'c.jsonl');
+  const chain = createAuditChain({ filePath: chainFile });
+  chain.append({ kind: 'x', key: 'k1' });
+  const dup = chain.append({ kind: 'x', key: 'k1' }, { dedupe: (row) => row.key === 'k1' });
+  assert.equal(dup.duplicate, true);
+  assert.equal(readJsonl(chainFile).length, 1, 'the duplicate was not appended');
+  assert.equal(verifyAuditChain(chainFile).ok, true);
+});
+
+await t('§76.2 review: model-call steps carry their tokens; blocked audit rows count as denied', async () => {
+  const { host } = await makeHost([{ toolCalls: [{ id: 'c1', name: 'lookup', arguments: {} }] }, { text: 'done' }]);
+  try {
+    await host.handleTurn({ surface: 'web', senderId: 'u1', text: 'go', traceId: 'tok-1' });
+    const tr = host.getTrajectory('tok-1');
+    const calls = tr.steps.filter((s) => s.kind === 'model_call');
+    assert.ok(calls.length >= 1 && calls.every((s) => Number(s.tokens) > 0), JSON.stringify(calls.map((s) => s.tokens)));
+    assert.equal(tr.summary.tokens, calls.reduce((a, s) => a + s.tokens, 0));
+  } finally { await host.close(); }
+  const pure = buildFlatTrajectory({ traceId: 'b', audit: [{ ts: '2026-01-01T00:00:00Z', traceId: 'b', kind: 'budget_halt', reason: 'budget_daily_usd_exceeded', verdict: 'blocked' }] });
+  assert.equal(pure.steps[0].ok, false);
+  assert.equal(pure.summary.denied, 1);
+});
+
+await t('§76.3 review: classifyAuditDecision maps every decision to a verdict and the deciding mechanism', () => {
+  const c = (row) => classifyAuditDecision(row);
+  assert.deepEqual(c({ kind: 'tool_call', decision: 'await', tier: 'external_comm', ok: false }), { verdict: 'approval_required', ruleId: 'tool_policy.approval.external_comm' });
+  assert.deepEqual(c({ kind: 'tool_call', decision: 'allow', tier: 'read_only', ok: true }), { verdict: 'allowed', ruleId: 'tool_policy.allow.read_only' });
+  assert.deepEqual(c({ kind: 'tool_call', decision: 'deny', reason: 'agent_halted', ok: false }), { verdict: 'halted', ruleId: 'tool_gate.agent_halted' });
+  assert.deepEqual(c({ kind: 'tool_call', decision: 'deny', reason: 'tool_group_disabled', ok: false }), { verdict: 'blocked', ruleId: 'tool_gate.tool_group_disabled' });
+  assert.deepEqual(c({ kind: 'tool_call', decision: 'deny', reason: 'external_boundary', ok: false }), { verdict: 'blocked', ruleId: 'tool_policy.deny.external_boundary' });
+  assert.deepEqual(c({ kind: 'budget_halt', reason: 'budget_window_usd_exceeded' }), { verdict: 'blocked', ruleId: 'budget.budget_window_usd_exceeded' });
+  assert.deepEqual(c({ kind: 'circuit_breaker', reason: 'circuit_breaker_cross_turn_loop' }), { verdict: 'blocked', ruleId: 'breaker.circuit_breaker_cross_turn_loop' });
+  assert.deepEqual(c({ kind: 'hook_deny', reason: 'x' }), { verdict: 'blocked', ruleId: 'hook.beforeTool' });
 });
 
 console.log(`\nv2.33 outcomes & trajectory: ${pass} passed, ${fail} failed`);
