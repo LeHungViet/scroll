@@ -1,6 +1,12 @@
 # SCROLL Specification
 
-**Version:** 2.32 · **Status:** Stable (runtime built; §28–§75 implemented; §73–§74 experimental) · **Date:** 2026-12-07 · **Reference impl:** `@agentpro/scroll` 2.32.2
+**Version:** 2.33 · **Status:** Stable (runtime built; §28–§80 implemented; §73–§74 experimental; 2.33 persistent-agent features are off by default) · **Date:** 2026-12-10 · **Reference impl:** `@agentpro/scroll` 2.33.0
+
+> **v2.33 (persistent agents — everything new is off by default):**
+> - **§78 halt** and **§12.1 spend windows, cross-turn loop guard, live budget policy:** a real stop for turns, ticks, jobs and tool calls, verified by read-back;
+> - **§76 delayed outcomes, flat trajectories, decision audit;** **§80 measurable goals** whose progress counts only machine- or person-verified observations;
+> - **§31.7 learning from outcomes** (cited, reviewed, revertible by batch); **§77 online evaluation and drift guard** with one-way rollback and quarantine; **§79** a real trace becomes a redacted, ungraded eval case;
+> - §52–§56 written up; deprecated 2.32 aliases stay until 2.34.0.
 
 > **v2.32 (multi-agent chains and one approval):**
 > - **§73 `scroll-approval-proof/v1`:** a signed decision receipt any host verifies with a pure function (caller supplies keys, clock, policy and replay guard); one RFC 8785 + `sha256:` hashing rule; an Ops receipt records "satisfied by external proof" on the same ticket; shared vectors ship in `vectors/`.
@@ -578,7 +584,7 @@ This spec is versioned with semver. Renderings and validators declare the spec v
 
 | Spec | Reference impl | Adds |
 |---|---|---|
-| 2.33 | 2.33.0 (in progress) | Regression net recorded on 2.32.2; §31.7 learning from outcomes with reviewable, revertible batches; §77 online evaluation and drift guard; §79 promote a trace to an eval case; §80 persistent goals measured from verified observations; §76 delayed outcomes, flat trajectories, decision audit; §78 agent halt; §12.1 spend windows, cross-turn loop guard, live budget policy, pause on exceed; enforced tool groups; §18.5 one trace id per turn; §29.1 independent judges and `total`/`passRate` in eval reports; §41.1 one redaction module; §52.4 honest promotion without an eval report; §52–§56 written down. Backward compatible. |
+| 2.33 | 2.33.0 | Regression net recorded on 2.32.2; §31.7 learning from outcomes with reviewable, revertible batches; §77 online evaluation and drift guard; §79 promote a trace to an eval case; §80 persistent goals measured from verified observations; §76 delayed outcomes, flat trajectories, decision audit; §78 agent halt; §12.1 spend windows, cross-turn loop guard, live budget policy, pause on exceed; enforced tool groups; §18.5 one trace id per turn; §29.1 independent judges and `total`/`passRate` in eval reports; §41.1 one redaction module; §52.4 honest promotion without an eval report; §52–§56 written down. Backward compatible. |
 | 2.32 | 2.32.2 | Group Auto-Context contract: sliding Hot Timeline floor (`minHotEvents=25`, `indexMaxEvents=30`, `indexMaxTokens=1600`), non-stub & `excludeEventIds` filtering, `[bot]` vs `[you]` peer attribution, render-time `ownerDisplayName` aliasing, non-destructive deterministic rollup merge, structural-only `isDirectedAtOther` before `hasPendingBurst`, `mentionRegexes` downgraded to `soft_mention`, canonical `attentionMode`, invited-only `active_latch` with ambient budget and `deliverBubbles` `results[]`, topic-gated Telegram `threadId` & exact `@bot` boundary, W24 `deliverReply` `results[]` & `replyToUserId`, Single Group Transcript omitting flattened `activeHistory` when `<room-untrusted-data>` is present, Region-C dead-last `<group-turn-gate>` with 1-pass inline commitment, fail-closed opt-in `unsolicitedReview`, and `voice-engine` rollback on `NO_REPLY`. Backward compatible. |
 | 2.32 | 2.32.1 | §45.1 turn usage: each round keeps the model that served it and its reported cost (`usage.rounds`); `usage.usdMicros` only when every round reported a cost; the budget governor prices each round at its served model. Backward compatible. |
 | 2.32 | 2.32.0 | §73 approval proof, §74 hand-off contract, §9.2 engine orchestrator, §75 neutral names (deprecated aliases until 2.34.0; moved from 2.33.0 by the 2.33 additive-only rule). Backward compatible. Spec version synced with the package from this release on. |

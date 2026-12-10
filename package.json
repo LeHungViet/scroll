@@ -1,6 +1,6 @@
 {
   "name": "@agentpro/scroll",
-  "version": "2.32.2",
+  "version": "2.33.0",
   "description": "SCROLL 2.32 -- zero-dependency harness for agentic loops, interactive chat sessions, placement-agnostic managed agent hosts with per-session concurrency & RW lifecycle barriers, Zero-Bleed 4-layer workspace-scoped Unified Memory, owner-proof & non-owner OTP identity linking, multi-companion remote tool routing & Fair-Share Async 202 transport, unified multi-tenant channels (Telegram adapter + opt-in relay channel integration packages), Multi-Channel Policy Lattice & Signed Receipts (scroll-policy/v1), Voice Platform v4, universal Agent Ticket Protocol (scroll-ticket/v1), portable approval proofs (scroll-approval-proof/v1), agent hand-off contract (scroll-task/v1), Durable Multi-Day Execution (scroll-job/v1), Global Proactive Attention Engine (sec 70), App Health Preflight, and 4-tier canonical tool catalog.",
   "main": "index.js",
   "types": "./types/index.d.ts",

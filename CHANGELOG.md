@@ -3,7 +3,7 @@
 All notable changes to `@agentpro/scroll` and its workspace packages. Versions move in lockstep.
 Releases before 2.32.0 are described in their commit messages and in `SPEC.md`.
 
-## Unreleased — 2.33.0
+## 2.33.0 — 2026-12-10
 
 Work in progress on `release/v2.33`. Everything new in 2.33 is opt-in; without new configuration
 a host sees the 2.32.2 behavior.
