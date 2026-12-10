@@ -24,7 +24,7 @@ console.log(`SCROLL regression net L1–L3 — baseline ${golden.version} vs cur
 // An incompatible change passes only when it is listed, word for word, with the decision that allowed it.
 const APPROVED = JSON.parse(fs.readFileSync(path.join(REPO, 'test', 'golden', 'approved-changes.json'), 'utf8')).changes;
 function expectNoDiff(rawDiffs, label) {
-  const diffs = rawDiffs.filter((d) => !APPROVED.some((a) => d.endsWith(a.diff)));
+  const diffs = rawDiffs.filter((d) => !APPROVED.some((a) => d === a.diff)); // exact, never a suffix
   assert.equal(diffs.length, 0, `${label}: ${diffs.length} incompatible change(s)\n    ` + diffs.slice(0, 40).join('\n    '));
 }
 

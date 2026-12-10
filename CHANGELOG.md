@@ -116,7 +116,8 @@ a host sees the 2.32.2 behavior.
 ### Changed (found by the persistent-agent dogfood, D1)
 - The online-evaluation judge grades the actual request and reply (redacted, from the transcript),
   not only the step names; `judgeTrajectory` takes `request` / `reply`. Exports
-  `readTraceTranscripts` (one pass for many traces; ambiguous traces left out).
+  `readTraceTranscripts` (one pass for many traces; ambiguous traces left out; bounded by file
+  time and a byte budget). Only text parts are sent (`contentText`), redacted, as escaped JSON data.
 - The drift window after an action holds only traces that ran after it (a late outcome on an older
   trace no longer re-enters the window and confuses attribution).
 - A goal probe reading that changes within the same minute is recorded (the per-minute idempotency

@@ -35,3 +35,4 @@ export declare function createOnlineEvalStore(opts: { filePath: string }): {
 // Host additions: runOnlineEval({ judge?, maxTraces? }), approveDriftAction(decisionId, { actor }), dismissDriftDecision(decisionId, { actor, reason? }),
 // setOnlineEvalBaseline({ score, actor, note? }), getOnlineEvalStatus(), rollbackPackTo({ packId?, version, reason?, actor? }),
 // releasePackQuarantine({ packId?, version, actor, reason? }). Workspace: rollbackPackTo, releaseQuarantine.
+export declare function contentText(content: unknown): string;
