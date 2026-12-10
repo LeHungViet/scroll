@@ -21,6 +21,8 @@ import {
   judgeTrajectory,
   detectDrift,
   verifyAuditChain,
+  providerVendor,
+  pickProvider,
 } from '../index.js';
 
 let pass = 0;
@@ -73,6 +75,11 @@ await t('§77 the judge is independent: same vendor, missing or unreadable judge
   assert.equal(r.verdict, 'fail');
   assert.equal(r.score, 0.4);
   assert.equal(r.judgeVendor, 'judgeco');
+  // every built-in provider object maps to its vendor, CLI ones included
+  for (const [name, vendor] of [['claude', 'anthropic'], ['anthropic', 'anthropic'], ['codex', 'openai'], ['codex-app-server', 'openai'], ['openai', 'openai'], ['grok', 'xai'], ['gemini', 'google']]) {
+    assert.equal(providerVendor(pickProvider(name)), vendor, `${name} → ${vendor}`);
+  }
+  assert.equal((await judgeTrajectory(t1, { judgeProvider: { ...pickProvider('claude'), ready: true }, gradedProvider: pickProvider('anthropic') })).reason, 'judge_same_vendor', 'Claude CLI judging the Anthropic API is the same vendor');
   const j2 = mk('{"score":0.9}');
   await judgeTrajectory(t1, { judgeProvider: j2, gradedProvider: graded, request: 'Refund order 7 for ann@example.com', reply: 'Refund sent today.' });
   assert.match(mk.last, /<request>[\s\S]*Refund order 7[\s\S]*<reply>[\s\S]*Refund sent today/, 'the judge grades the actual request and reply');
