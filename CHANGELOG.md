@@ -113,6 +113,16 @@ a host sees the 2.32.2 behavior.
   (`authorizeGoalChange`, default: the owner principal); achieved goals reopen when they
   regress. `withShortFileLockSync` is exported.
 
+### Added (learning from outcomes)
+- **Learning from outcomes (SPEC §31.7).** Memory provenance `outcome_derived` (cites delayed
+  outcomes the host resolves; `openStore({ resolveOutcomes })`), the `lesson.*` keys that only
+  accept it, review-first by default (`policy.learn.require_review`), outcomes passed to
+  `dream(sid, { outcomes })`, a `batchId` per dream and `revertDreamBatch(sid, batchId)`.
+  Host: `lessons: { memory, subject }`, `learnFromOutcomes({ propose })`, `refreshLessons()`,
+  `resolveOutcomes(ids)`; accepted lessons reach owner and internal turns as a Region C block
+  (`lessons.shareWithExternal` to show them to external senders). Reverting a batch never displaces
+  a newer lesson for the same key; a lesson accepted after review keeps its batch.
+
 ## 2.32.2 — 2026-12-07
 
 Group conversations: the agent sees the right recent context and speaks only when invited.

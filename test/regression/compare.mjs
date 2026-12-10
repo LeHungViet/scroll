@@ -117,7 +117,53 @@ function byJson(a, b) { const x = JSON.stringify(a); const y = JSON.stringify(b)
 // { "#0": "<default source or empty>" }; a destructured options object contributes one key per option with the
 // source text of its default ("" when none), so renaming or dropping an option, or changing a
 // default, shows up as an incompatible change while adding an option stays additive.
-export function signatureOf(src) {
+// Remove // and /* */ comments from function source. A small lexer: strings, template literals
+// (with nested ${ } expressions) and regex literals (with [ ] classes) are copied as they are.
+function stripComments(src) {
+  let out = '';
+  const stack = []; // 'tpl' while inside a template literal, 'expr' for each ${ ... } / { ... } inside one
+  let prevSig = ''; // last significant (non-space) character emitted outside comments
+  const regexCanStart = () => prevSig === '' || '(,=:[!&|?{};+-*%<>~^'.includes(prevSig) || /\b(?:return|typeof|case|do|else|in|of|new|void|delete|throw|yield|await)$/.test(out);
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    const next = src[i + 1];
+    const top = stack[stack.length - 1];
+    if (top === 'tpl') {
+      out += ch;
+      if (ch === '\\') { out += next || ''; i++; continue; }
+      if (ch === '`') { stack.pop(); prevSig = '`'; continue; }
+      if (ch === '$' && next === '{') { out += '{'; i++; stack.push('expr'); prevSig = '{'; }
+      continue;
+    }
+    if (ch === '/' && next === '/') { while (i < src.length && src[i] !== '\n') i++; out += '\n'; continue; }
+    if (ch === '/' && next === '*') { i += 2; while (i < src.length && !(src[i] === '*' && src[i + 1] === '/')) i++; i++; out += ' '; continue; }
+    if (ch === "'" || ch === '"') {
+      out += ch;
+      for (i++; i < src.length; i++) { out += src[i]; if (src[i] === '\\') { out += src[i + 1] || ''; i++; continue; } if (src[i] === ch) break; }
+      prevSig = ch; continue;
+    }
+    if (ch === '`') { out += ch; stack.push('tpl'); continue; }
+    if (ch === '/' && regexCanStart()) {
+      out += ch; let inClass = false;
+      for (i++; i < src.length; i++) {
+        const c = src[i]; out += c;
+        if (c === '\\') { out += src[i + 1] || ''; i++; continue; }
+        if (c === '[') inClass = true; else if (c === ']') inClass = false;
+        else if (c === '/' && !inClass) break;
+        else if (c === '\n') break;
+      }
+      prevSig = '/'; continue;
+    }
+    if (ch === '{' && stack.length) stack.push('expr');
+    if (ch === '}' && top === 'expr') { stack.pop(); out += ch; prevSig = '}'; continue; }
+    out += ch;
+    if (!/\s/.test(ch)) prevSig = ch;
+  }
+  return out;
+}
+
+export function signatureOf(rawSrc) {
+  const src = stripComments(rawSrc);
   const arrowSingle = src.match(/^\s*(?:async\s+)?([A-Za-z_$][\w$]*)\s*=>/);
   if (arrowSingle) return { '#0': '' };
   const open = src.indexOf('(');
