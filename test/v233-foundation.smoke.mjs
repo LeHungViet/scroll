@@ -139,6 +139,44 @@ await t('§18.5 a chat session keeps a caller trace id; durable jobs record the 
   assert.equal('traceId' in j2.job.origin, false, 'an unusable trace id is not stored');
 });
 
+await t('§18.5 refused, failed, deduplicated and skipped work is traced too', async () => {
+  const boom = { name: 'boom', model: 'b', ready: true, supportsTools: true, nativeToolManager: false, async generate() { const e = new Error('provider down'); e.code = 'PROVIDER_DOWN'; throw e; } };
+  const { host, ws } = await makeHost([{ text: 'x' }]);
+  try {
+    const stale = await host.handleTurn({ epoch: 0, surface: 'web', senderId: 'u', text: 'old', traceId: 'stale-1' });
+    assert.equal(stale.error, 'ERR_STALE_EPOCH');
+    assert.equal(stale.traceId, 'stale-1');
+    await host.handleTurn({ eventId: 'ev-x', surface: 'web', senderId: 'u', text: 'first', traceId: 'orig-1' });
+    await host.handleTurn({ eventId: 'ev-x', surface: 'web', senderId: 'u', text: 'first' });
+    const at = new Date(Date.now() - 60 * 60_000).toISOString();
+    const missed = await host.runScheduledTick({ jobId: 'late', scheduledAt: at, staleAfterMs: 1000, traceId: 'late-1' });
+    assert.equal(missed.skipped, true);
+    assert.equal(missed.traceId, 'late-1');
+    const fresh = new Date().toISOString();
+    const first = await host.runScheduledTick({ jobId: 'job', scheduledAt: fresh, prompt: 'p', traceId: 'tick-a' });
+    const again = await host.runScheduledTick({ jobId: 'job', scheduledAt: fresh, prompt: 'p' });
+    assert.equal(first.traceId, 'tick-a');
+    assert.equal(again.deduplicated, true);
+    assert.equal(again.traceId, 'tick-a', 'a deduplicated tick reports the trace of the run it repeats');
+    const rows = readJsonl(path.join(ws.getPaths().runtimeDir, 'host-telemetry.jsonl'));
+    assert.equal(rows.find((r) => r.kind === 'turn_deduped')?.traceId, 'orig-1');
+    assert.equal(rows.find((r) => r.kind === 'cron_skipped_missed')?.traceId, 'late-1');
+  } finally { await host.close(); }
+  const root = fs.mkdtempSync(path.join(tmp, 'err-'));
+  const keys = generatePackSigningKeyPair();
+  const src = path.join(root, 'src'); fs.mkdirSync(src, { recursive: true }); scaffold('helper', src);
+  buildAgentPack({ sourceDir: src, agentName: 'helper', packId: 'helper', version: '1.0.0', outDir: path.join(root, 'packs', 'helper', '1.0.0'), privateKeyPem: keys.privateKeyPem });
+  const registry = createPackRegistry({ packsRootDir: path.join(root, 'packs'), publicKeyPem: keys.publicKeyPem, requireSignature: true });
+  const ws2 = openTenantWorkspace({ tenantsRootDir: path.join(root, 'tenants'), tenantId: 't', deploymentId: 'd', packRegistry: registry, initialPack: { packId: 'helper', version: '1.0.0' } });
+  const h2 = await createScrollAgentHost({ workspace: ws2, packRegistry: registry, provider: boom });
+  try {
+    await assert.rejects(() => h2.handleTurn({ surface: 'web', senderId: 'u', text: 'hi', traceId: 'fail-1' }), (e) => e.traceId === 'fail-1');
+    const row = readJsonl(path.join(ws2.getPaths().runtimeDir, 'host-telemetry.jsonl')).find((r) => r.kind === 'turn_error');
+    assert.equal(row?.traceId, 'fail-1');
+  } finally { await h2.close(); }
+  assert.equal(normalizeTraceId(' padded '), null, 'surrounding spaces are not silently trimmed into a valid id');
+});
+
 await t('§41.1 legacy redactors return exactly what 2.32.2 returned', () => {
   const s = 'mail a@b.io call +84 912 345 678 key sk-proj-ABCDEFGHIJKLMNOPQRSTUV token ghp_ABCDEFGHIJKLMNOPQRSTUV path /Users/someone/x password: hunter2 Bearer abcdefghijklmnopqrstuvwxyz0123';
   // Expected strings are the 2.32.2 outputs for the same input (recorded before the refactor).
@@ -160,6 +198,9 @@ await t('§41.1 strict redaction removes every known kind; scanSensitive is a ha
   assert.doesNotMatch(redactText(raw.text), /a@b\.io|415 555|sk-ant-|someone/);
   const custom = createRedactor({ textRules: [{ re: /ACME-\d+/g, rep: '[ID]' }], keyPattern: null });
   assert.equal(custom.text('see ACME-123'), 'see [ID]');
+  assert.ok(scanSensitive({ authorization: { value: 'opaque' } }).length > 0, 'an object under a sensitive key is flagged');
+  assert.ok(scanSensitive({ pin_code: 1234 }).length > 0, 'a number under a sensitive key is flagged');
+  assert.deepEqual(scanSensitive({ authorization: '[REDACTED]', note: 'fine' }), []);
 });
 
 async function promoFixture() {
@@ -205,6 +246,12 @@ await t('§52.4 G1: a real eval report gates the switch with its own pass rate',
   assert.equal(gate.ok, true);
   assert.equal(gate.ungraded, undefined);
   assert.equal(gate.evalSummary.passRate, 0.95);
+});
+
+await t('§52.4 a report with ungraded cases fails the gate (§29), however high its pass rate', async () => {
+  const ws = await promoFixture();
+  await assert.rejects(() => ws.switchPack({ packId: 'helper', version: '1.1.0', evalReport: { ok: true, passed: 1, total: 100, passRate: 1, regressions: 0, ungraded: 99 } }), (e) => /ungraded_cases:99>0/.test(e.message));
+  assert.equal(ws.getBinding().activePack.version, '1.0.0');
 });
 
 await t('§29.1 G3: runEvals reports total and passRate over graded cases', async () => {

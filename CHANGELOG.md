@@ -51,6 +51,9 @@ a host sees the 2.32.2 behavior.
   Without `requireGate` the switch still happens and the gate is recorded `ungraded: true` with
   no `evalSummary`. With `requireGate` and no report the switch is now refused
   (`ERR_PROMOTION_GATE_FAILED: missing_eval_report`); before, the invented report let it pass.
+- **A promotion gate now counts ungraded cases as failures (SPEC §29, §52.4).** A report with
+  `ungraded > maxUngradedCases` (default 0) is refused; before, one passing case among many
+  ungraded ones passed the gate.
 - **A requested judge that cannot run no longer lets rubric cases pass silently (SPEC §29.1).**
   They are reported `ungraded` and the report carries `judgeUnavailable`.
 

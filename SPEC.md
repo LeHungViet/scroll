@@ -344,7 +344,7 @@ A runner **SHOULD** emit **OpenTelemetry GenAI** spans (LLM client, agent, tool)
 Every turn has one correlation id, `traceId`, and every record that turn produces carries it: the host result and host telemetry row (§56), the session result, events (`events.jsonl`) and hash-chained audit rows, each `toolTraces` entry (which also carries an ISO `ts`), a scheduled tick and its `cron_tick` row, and the `origin.traceId` of a durable job (§57) the turn starts.
 - A host **MAY** supply the id (`handleTurn({ traceId })`, `runScheduledTick({ traceId })`, `sendTurn({ traceId })`), for example a request id from its gateway. A conformant runtime **MUST** accept it only when it is 1–128 characters of `[A-Za-z0-9._:-]` starting with a letter or digit, and otherwise **MUST** replace it with a fresh id (`tr_` + 12 hex). It is never trusted as markup or a path.
 - The id **MUST NOT** enter the cached prompt prefix (§13 Region A).
-- A deduplicated replay (§56) **MUST** report the trace id of the original turn.
+- A deduplicated replay (§56) **MUST** report the trace id of the original turn or tick. Refused (stale epoch), failed (`turn_error` row; the thrown error carries `traceId`) and skipped work (`cron_skipped_missed`, `cron_skipped_precheck`) is traced too.
 
 > Reference impl: `lib/trace-id.js` (`newTraceId`, `normalizeTraceId`) · `lib/agent-host.js` · `lib/chat-session.js` · `lib/durable-jobs.js`.
 
@@ -994,7 +994,7 @@ When `USER.md` (or legacy `people/`) is active, a `must-approve` gate checks `{ 
 
 ### 41.1 One redaction module (v2.33)
 - Redaction rules are data in one module. The 2.32 redactors (`redactTelemetry`, `redactTelemetryText`, `redactTicketText`, `redactTicketPayload`) keep their exact rule sets as named profiles (`REDACTION_PROFILES`) and **MUST** return the same output as before.
-- Anything 2.33 persists or exports about what people said — delayed outcomes, trajectories, fixtures promoted from production traces, audit rows — **MUST** go through the strict profile (`redactText` / `redactValue`: the union of every rule), and an export **MUST** refuse to write when `scanSensitive` still finds anything.
+- Every persistence or export path added in 2.33 for what people said — delayed outcomes (§76), trajectories, fixtures promoted from production traces (§79) — **MUST** go through the strict profile (`redactText` / `redactValue`: the union of every rule), and an export **MUST** refuse to write when `scanSensitive` still finds anything. `scanSensitive` flags any non-empty value under a sensitive key (string, number or object) unless it is a redaction marker.
 - A host adds its own rules with `createRedactor({ textRules, keyPattern })`; it never edits the core lists.
 
 > Reference impl: `lib/redact.js`.
@@ -1149,7 +1149,7 @@ A pack is the published, immutable form of an agent: what every tenant of that a
 
 ### 52.4 Promotion gate (v2.33)
 Switching a deployment to a new pack records a promotion candidate and grades it.
-- With an eval report, the gate checks `ok`, `passRate` (≥ `minPassRate`, default 0.95), `regressions` (≤ `maxRegressions`, default 0) and `p0PassRate` (= 1 when present); a failed gate **MUST** refuse the switch (`ERR_PROMOTION_GATE_FAILED`).
+- With an eval report, the gate checks `ok`, `passRate` (≥ `minPassRate`, default 0.95), `regressions` (≤ `maxRegressions`, default 0), `p0PassRate` (= 1 when present) and `ungraded` (≤ `maxUngradedCases`, default 0 — an ungraded case is a failed case at a gate, §29); a failed gate **MUST** refuse the switch (`ERR_PROMOTION_GATE_FAILED`).
 - Without an eval report, a caller that requires the gate (`requireGate`) **MUST** be refused (`missing_eval_report`). A caller that does not require it may still switch, but the gate record **MUST** say `ungraded: true` with no `evalSummary`. A runtime **MUST NOT** record an invented pass rate: there is no quality baseline for such a pack, and a drift guard (§77) must treat it as such.
 
 ## §53 — Tenant workspaces (`WorkspaceResolver`, v2.8)
