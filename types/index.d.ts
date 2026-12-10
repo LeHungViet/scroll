@@ -432,3 +432,6 @@ export * from './tasks.d.ts';
 
 // SCROLL 2.33 -- trace ids (sec 18.5), one redaction module (sec 41.1), provider vendors (sec 29.1)
 export * from './foundation.d.ts';
+
+// SCROLL 2.33 -- agent halt (sec 78) and budget windows (sec 12.1)
+export * from './halt.d.ts';

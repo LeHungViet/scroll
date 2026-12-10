@@ -235,6 +235,15 @@ budget:
 - A token **ledger** (running tally) **SHOULD** be written to `ledger.md` (or the storage backend) and is the basis for cost reporting.
 - Before spawning multiple agents, a runner **SHOULD** estimate single-vs-multi cost and prefer single-agent unless the task is parallel and read-heavy.
 
+### 12.1 Spend windows, loop guard and live policy (v2.33)
+An always-on agent spends without anyone watching, so hard limits **MUST** be machine-enforced before every model and tool call, never stated in a prompt.
+- **Rolling windows.** `budget.windows: [{ window: '1h', usd: 2 }, { window: '24h', usd: 20 }]` caps spend over a sliding window (`<n>m`, `<n>h`, `<n>d`) per deployment, shared by every session, tick and job of that host. A breach refuses the next call with `budget_window_usd_exceeded` (the turn fails with `BUDGET_EXCEEDED`). Spend in the window survives restarts.
+- **Cross-turn loop guard.** `budget.loopGuard: { identicalCalls, withinMinutes }` refuses a tool call when the same call (tool name + arguments) has already **failed** that many times within the window, across turns and jobs (`circuit_breaker_cross_turn_loop`). The per-turn breakers (24 calls, 3 identical repeats, 4 consecutive errors) are unchanged.
+- **Live policy.** `ScrollAgentHost.setBudgetPolicy(policy)` merges a new policy, applies it without a restart, persists it (`runtime/budget-policy.json`, loaded on boot) and returns it read back (§28). `getBudgetPolicy()` returns what is in force.
+- **On exceed.** `budgetOnExceed: 'pause'` on the host halts background work (§78, scope `background`, reason `budget_cap:<reason>`) when a cap is hit. A durable job (§57) opts in with `budget.onExceed: 'pause'`: a spend breach then pauses it (`pausedReason: 'budget_cap'`, state kept) instead of failing it. The default for both stays as in 2.32 (the call fails; the job fails).
+
+> Reference impl: `lib/chat-telemetry.js` (`createBudgetGovernor`: `windows`, `loopGuard`, `checkToolLoop`, `recordToolResult`, `getPolicy`) · `lib/chat-session.js` (`setBudgetPolicy`, `getBudgetPolicy`) · `lib/agent-host.js` · `lib/durable-jobs.js`.
+
 ---
 
 ## 13 · Context assembly & caching (normative)
@@ -569,7 +578,7 @@ This spec is versioned with semver. Renderings and validators declare the spec v
 
 | Spec | Reference impl | Adds |
 |---|---|---|
-| 2.33 | 2.33.0 (in progress) | Regression net recorded on 2.32.2; §18.5 one trace id per turn; §29.1 independent judges and `total`/`passRate` in eval reports; §41.1 one redaction module; §52.4 honest promotion without an eval report; §52–§56 written down. Backward compatible. |
+| 2.33 | 2.33.0 (in progress) | Regression net recorded on 2.32.2; §78 agent halt; §12.1 spend windows, cross-turn loop guard, live budget policy, pause on exceed; enforced tool groups; §18.5 one trace id per turn; §29.1 independent judges and `total`/`passRate` in eval reports; §41.1 one redaction module; §52.4 honest promotion without an eval report; §52–§56 written down. Backward compatible. |
 | 2.32 | 2.32.2 | Group Auto-Context contract: sliding Hot Timeline floor (`minHotEvents=25`, `indexMaxEvents=30`, `indexMaxTokens=1600`), non-stub & `excludeEventIds` filtering, `[bot]` vs `[you]` peer attribution, render-time `ownerDisplayName` aliasing, non-destructive deterministic rollup merge, structural-only `isDirectedAtOther` before `hasPendingBurst`, `mentionRegexes` downgraded to `soft_mention`, canonical `attentionMode`, invited-only `active_latch` with ambient budget and `deliverBubbles` `results[]`, topic-gated Telegram `threadId` & exact `@bot` boundary, W24 `deliverReply` `results[]` & `replyToUserId`, Single Group Transcript omitting flattened `activeHistory` when `<room-untrusted-data>` is present, Region-C dead-last `<group-turn-gate>` with 1-pass inline commitment, fail-closed opt-in `unsolicitedReview`, and `voice-engine` rollback on `NO_REPLY`. Backward compatible. |
 | 2.32 | 2.32.1 | §45.1 turn usage: each round keeps the model that served it and its reported cost (`usage.rounds`); `usage.usdMicros` only when every round reported a cost; the budget governor prices each round at its served model. Backward compatible. |
 | 2.32 | 2.32.0 | §73 approval proof, §74 hand-off contract, §9.2 engine orchestrator, §75 neutral names (deprecated aliases until 2.33.0). Backward compatible. Spec version synced with the package from this release on. |
@@ -1447,6 +1456,21 @@ The core names capabilities, never a product or an internal tool. Each 2.31 name
 Wire identifiers that other systems already speak (scheduler tool names, webhook and control protocol ids, the continuity delta tag) are unchanged in 2.32; renaming them needs a versioned wire change and is out of scope here.
 
 ---
+
+---
+
+## §78 — Agent halt (`scroll-halt/v1`, v2.33)
+
+> Reference impl: `lib/halt.js` (`createHaltState`) · `lib/agent-host.js` (`halt`, `resume`, `getHalt`, tool gate) · `lib/durable-jobs.js` (`haltAgent`, `resumeAgent`, `countRunnableAgentJobs`) · `lib/chat-session.js` (`toolGate`).
+
+Interrupting one turn does not stop an always-on agent: its scheduler, durable jobs and self-scheduled work wake it again. A halt is one persisted switch that every entry point checks.
+- **Scopes.** `all` stops interactive turns and background work; `background` stops scheduled ticks, their tool calls and durable jobs but keeps interactive chat.
+- **Entry points.** While halted, a host **MUST** refuse: `handleTurn` (scope `all`) with `ERR_AGENT_HALTED`; `runScheduledTick` with `ERR_AGENT_HALTED` (no model call, no dedupe record, so a resumed agent can catch up under its missed-run policy); every tool call through the runtime tool gate (`agent_halted`); and, in a durable job store wired to the host, every claim of the agent's jobs (`AGENT_HALTED`). A job created while its agent is halted is stored paused.
+- **Halt does, in order:** advance the deployment epoch (§56; callers that present the old epoch are refused); persist the switch (atomic write, survives restarts; a multi-process host passes a shared `haltStore`); abort running turns in scope (they end with `ERR_AGENT_HALTED`, never a bare `AbortError`); pause the agent's queued and waiting jobs and request a pause of running or reconciling ones at the end of their slice (never mid-effect).
+- **Read-back (§28).** `halt()` returns `ok: true` only after re-reading the stored switch, finding no running turn in scope and no runnable job of the agent. Otherwise it returns `ok: false, verified: false` with the counts. A host **MUST NOT** report a halt it could not confirm.
+- **Resume** clears the switch, re-queues jobs paused by the halt (jobs paused for other reasons stay paused) and is read back the same way. Both are recorded in host telemetry (`agent_halted`, `agent_resumed`, `turn_refused_halted`, `cron_refused_halted`).
+- **Tool groups (G2).** The same gate enforces the deployment tool policy: a tool whose group (core, host or pack definitions) is listed in `disabledGroups` is refused at call time (`tool_group_disabled`). A host-supplied `toolGate` runs after these checks.
+- **Limits.** A halt covers work that goes through SCROLL. A host timer or worker that calls a model directly, outside the host, is out of its reach; hosts route such work through `runScheduledTick` or check `getHalt()`. Task claims (§74) stop when the host reports zero capacity for a halted agent's workers.
 
 ## Design note — §28–30 and the failure they answer
 

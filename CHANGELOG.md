@@ -57,6 +57,27 @@ a host sees the 2.32.2 behavior.
 - **A requested judge that cannot run no longer lets rubric cases pass silently (SPEC §29.1).**
   They are reported `ungraded` and the report carries `judgeUnavailable`.
 
+### Added (halt and spend)
+- **Agent halt (SPEC §78).** `host.halt({ scope: 'all' | 'background', reason, actor })`,
+  `host.resume()`, `host.getHalt()`. A persisted switch (`runtime/halt.json`, or a shared
+  `haltStore`) checked in memory at every entry point: turns, scheduled ticks, every tool call,
+  and claims in a wired durable job store (`createScrollAgentHost({ durableJobs, agentId })`).
+  Advances the epoch, aborts running turns (`ERR_AGENT_HALTED`), pauses the agent's jobs, and
+  returns `ok` only after a read-back confirms nothing can still run. Job stores gain
+  `haltAgent`, `resumeAgent`, `countRunnableAgentJobs`. `createHaltState` is exported.
+- **Spend windows and loop guard (SPEC §12.1).** `budget.windows` (rolling `1h` / `24h` / …
+  caps, persisted) and `budget.loopGuard` (the same failing tool call across turns and jobs).
+  `host.setBudgetPolicy()` / `getBudgetPolicy()` apply a policy live, persist it and read it
+  back. `budgetOnExceed: 'pause'` halts background work on a cap; a durable job opts in to
+  `budget.onExceed: 'pause'`. Defaults are unchanged.
+- `toolGate` runtime option: a host gate asked before every tool call (fail-closed).
+- `createToolGroupResolver` (introspection).
+
+### Fixed (halt and spend)
+- **Disabled tool groups are enforced (G2).** `setToolPolicy({ disabledGroups })` was stored and
+  shown but a tool of a disabled group could still be called. It is now refused at call time
+  (`tool_group_disabled`).
+
 ## 2.32.2 — 2026-12-07
 
 Group conversations: the agent sees the right recent context and speaks only when invited.
