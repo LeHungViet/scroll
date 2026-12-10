@@ -81,26 +81,35 @@ await t('§78 halt("all") aborts the running turn, pauses the agent\'s jobs, and
   const { host, p } = await makeHost({ plan: [{ text: 'slow', waitFor: gate }], hostOpts: { durableJobs: jobs, agentId: 'helper' } });
   const q = jobs.createJob({ tenantId: 't1', agentId: 'helper', goal: 'queued work', origin: { type: 'x', refId: '1', dedupeKey: 'k1' } }).job;
   const r = jobs.createJob({ tenantId: 't1', agentId: 'helper', goal: 'running work', origin: { type: 'x', refId: '2', dedupeKey: 'k2' } }).job;
-  assert.equal(jobs.claimJob({ jobId: r.jobId, workerId: 'w1', liveAuth: { botInRoom: true, ownerInRoom: true } }).ok, true);
+  const lease = jobs.claimJob({ jobId: r.jobId, workerId: 'w1', liveAuth: { botInRoom: true, ownerInRoom: true } });
+  assert.equal(lease.ok, true);
   const other = jobs.createJob({ tenantId: 't1', agentId: 'someone-else', goal: 'not mine', origin: { type: 'x', refId: '3', dedupeKey: 'k3' } }).job;
   try {
     const inflight = host.handleTurn({ surface: 'web', senderId: 'u1', text: 'take your time' });
     await new Promise((res) => setTimeout(res, 50));
     const epochBefore = host.getStatus().epoch;
-    const h = await host.halt({ scope: 'all', reason: 'test stop', actor: 'owner' });
-    assert.equal(h.verified, true, JSON.stringify(h));
-    assert.equal(h.ok, true);
+    const h = await host.halt({ scope: 'all', reason: 'test stop', actor: 'owner', settleMs: 200 });
+    // a durable-job slice is still running: the halt is NOT confirmed yet, and says why
+    assert.equal(h.verified, false, JSON.stringify(h));
+    assert.equal(h.ok, false);
     assert.equal(h.interruptedTurns, 1);
     assert.equal(h.activeTurns, 0);
     assert.equal(h.jobs.paused, 1);
     assert.equal(h.jobs.pauseRequested, 1);
     assert.equal(h.jobs.runnable, 0);
+    assert.equal(h.jobs.stopping, 1);
     assert.ok(h.epoch > epochBefore, 'the epoch moves forward');
+    // the worker ends its slice; the pause requested by the halt applies, and the read-back confirms
+    const cur = jobs.getJob(r.jobId);
+    const parked = jobs.parkJob({ jobId: r.jobId, revision: cur.revision, jobEpoch: lease.jobEpoch, leaseToken: lease.leaseToken, waitingFor: 'timer', sleepSec: 60 });
+    assert.equal(parked.ok, true, JSON.stringify(parked));
+    assert.equal(jobs.getJob(r.jobId).status, 'paused');
+    const v = host.verifyHalt();
+    assert.equal(v.verified, true, JSON.stringify(v));
     const aborted = await inflight;
     assert.equal(aborted.ok, false);
     assert.equal(aborted.error, 'ERR_AGENT_HALTED', 'a halted turn says why, not a bare abort');
     assert.equal(jobs.getJob(q.jobId).status, 'paused');
-    assert.equal(jobs.getJob(r.jobId).pauseRequested, true);
     assert.equal(jobs.getJob(other.jobId).status, 'queued', 'other agents are untouched');
     assert.equal(jobs.claimJob({ jobId: other.jobId, workerId: 'w2', liveAuth: { botInRoom: true, ownerInRoom: true } }).ok, true);
     release();
@@ -255,6 +264,105 @@ await t('§12.1 a job over its spend cap pauses when onExceed is "pause", and st
   const failing = jobs.createJob({ tenantId: 't', agentId: 'a', goal: 'g', origin: { type: 'x', refId: '2', dedupeKey: 'p2' }, budget: { maxUsd: 1, usedUsd: 2 } }).job;
   jobs.claimJob({ jobId: failing.jobId, workerId: 'w', liveAuth: auth });
   assert.equal(jobs.getJob(failing.jobId).status, 'failed', '2.32 behavior unless the job opts in');
+});
+
+await t('§78 review: a second host on the same deployment sees the halt within refreshMs', async () => {
+  const a = await makeHost({ plan: [{ text: 'a' }] });
+  const registry = createPackRegistry({ packsRootDir: path.join(a.dir, 'packs'), publicKeyPem: fs.readFileSync(path.join(a.dir, 'pub.pem'), 'utf8'), requireSignature: true });
+  const p2 = provider([{ text: 'b' }]);
+  const b = await createScrollAgentHost({ workspace: a.ws, packRegistry: registry, provider: p2 });
+  try {
+    await a.host.halt({ reason: 'stop all processes' });
+    await new Promise((r) => setTimeout(r, 1100));
+    const res = await b.handleTurn({ surface: 'web', senderId: 'u9', text: 'are you there' });
+    assert.equal(res.error, 'ERR_AGENT_HALTED');
+    assert.equal(p2.calls.length, 0);
+  } finally { await b.close(); await a.host.close(); }
+});
+
+await t('§78 review: a turn queued behind a running one does not start after a halt', async () => {
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  const { host, p } = await makeHost({ plan: [{ text: 'first', waitFor: gate }, { text: 'second must not run' }] });
+  try {
+    const first = host.handleTurn({ surface: 'web', senderId: 'u1', text: 'one' });
+    await new Promise((r) => setTimeout(r, 30));
+    const second = host.handleTurn({ surface: 'web', senderId: 'u1', text: 'two' });
+    await new Promise((r) => setTimeout(r, 30));
+    await host.halt({ settleMs: 300 });
+    release();
+    const r2 = await second;
+    await first.catch(() => {});
+    assert.equal(r2.error, 'ERR_AGENT_HALTED', 'the queued turn was refused');
+    assert.equal(p.calls.length, 1, 'only the first turn ever reached the model');
+  } finally { await host.close(); }
+});
+
+await t('§78 review: a running scheduled tick is aborted and counted until it stops', async () => {
+  const { host } = await makeHost({ plan: [{ text: 'x' }] });
+  try {
+    let tickSignal = null;
+    let started;
+    const startedP = new Promise((r) => { started = r; });
+    const tick = host.runScheduledTick({ jobId: 'long', scheduledAt: new Date().toISOString(), run: async ({ signal }) => { tickSignal = signal; started(); await new Promise((r) => { signal.addEventListener('abort', r, { once: true }); setTimeout(r, 1500); }); return { ok: true }; } });
+    await startedP;
+    const h = await host.halt({ settleMs: 500 });
+    await tick.catch(() => {});
+    assert.equal(tickSignal?.aborted, true, 'the running tick was told to stop');
+    assert.equal(h.activeTicks, 0, 'the read-back waited for the tick to unwind');
+    assert.equal(h.verified, true);
+  } finally { await host.close(); }
+});
+
+await t('§12.1 review: a budget cap halt is persisted before the error returns (an immediate close keeps it)', async () => {
+  const first = await makeHost({ plan: [{ text: 'spent' }, { text: 'x' }], hostOpts: { budgetOnExceed: 'pause' }, runtimeOptions: { budget: { windows: [{ window: '1h', usd: 0.5 }], pricingByModel: PRICING } } });
+  await first.host.handleTurn({ surface: 'web', senderId: 'u1', text: 'go' });
+  await first.host.handleTurn({ surface: 'web', senderId: 'u1', text: 'again' }).catch(() => {});
+  await first.host.close();
+  const again = await makeHost({ root: first.dir, plan: [{ text: 'y' }] });
+  try {
+    assert.equal(again.host.getHalt().halted, true);
+    assert.equal(again.host.getHalt().scope, 'background');
+  } finally { await again.host.close(); }
+});
+
+await t('§12.1 review: concurrent turns cannot all slip under a spend window', async () => {
+  let open;
+  const gate = new Promise((r) => { open = r; });
+  const plan = [{ text: 'first' }, { text: 'c1', waitFor: gate }, { text: 'c2', waitFor: gate }, { text: 'c3', waitFor: gate }];
+  // one call costs $1.30 (100k in x $10/M + 10k out x $30/M); the window is $2.70: after the first
+  // call exactly one more fits. Three concurrent turns: one may run, two must be refused.
+  const { host, p } = await makeHost({ plan, runtimeOptions: { budget: { windows: [{ window: '1h', usd: 2.7 }], pricingByModel: PRICING } } });
+  try {
+    await host.handleTurn({ surface: 'web', senderId: 'a', text: 'first' });
+    const runs = ['b', 'c', 'd'].map((u) => host.handleTurn({ surface: 'web', senderId: u, text: 'go' }).then((r) => ({ ok: true, r }), (e) => ({ ok: false, e })));
+    await new Promise((r) => setTimeout(r, 80));
+    open();
+    const results = await Promise.all(runs);
+    const passed = results.filter((x) => x.ok).length;
+    assert.equal(passed, 1, `exactly one concurrent call fits; got ${passed}`);
+    assert.ok(results.every((x) => x.ok || x.e?.budget?.reason === 'budget_window_usd_exceeded'));
+    assert.equal(p.calls.length, 2);
+  } finally { await host.close(); }
+});
+
+await t('G2 review: a tool that declares its group in metadata is refused when that group is disabled', async () => {
+  const { host } = await makeHost({ plan: [{ toolCalls: [{ id: 'c1', name: 'charge_card', arguments: {} }] }, { text: 'after' }], hostOpts: { hostGroupDefinitions: [{ id: 'payments', tools: [] }] } });
+  try {
+    host.runtime.tools.register({ name: 'charge_card', group: 'payments', description: 'charge', risk: 'financial', parameters: { type: 'object', properties: {} }, execute: async () => ({ charged: true }) });
+    host.setToolPolicy({ disabledGroups: ['payments'] });
+    const r = await host.handleTurn({ surface: 'web', senderId: 'u1', text: 'pay' });
+    assert.equal(r.toolTraces[0].result.reason, 'tool_group_disabled');
+  } finally { await host.close(); }
+});
+
+await t('§12.1 review: an invalid budget policy is refused before anything is written', async () => {
+  const { host, ws } = await makeHost({ plan: [{ text: 'x' }] });
+  try {
+    assert.throws(() => host.setBudgetPolicy({ windows: [{ window: 'soon', usd: 1 }] }), (e) => e.code === 'ERR_BUDGET_POLICY_INVALID');
+    assert.equal(fs.existsSync(path.join(ws.getPaths().runtimeDir, 'budget-policy.json')), false);
+    assert.throws(() => host.setBudgetPolicy({ loopGuard: 'yes' }), (e) => e.code === 'ERR_BUDGET_POLICY_INVALID');
+  } finally { await host.close(); }
 });
 
 console.log(`\nv2.33 halt & budget: ${pass} passed, ${fail} failed`);
