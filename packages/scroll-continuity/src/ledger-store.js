@@ -5,6 +5,19 @@
 import crypto from 'node:crypto';
 import { createSqliteStorageAdapter } from './storage-adapter.js';
 
+async function loadSaltedTombstoneHelper() {
+  try {
+    const mod = await import('@agentpro/scroll/edge');
+    if (typeof mod.computeSaltedTombstoneHmac === 'function') return mod.computeSaltedTombstoneHmac;
+  } catch (err) {
+    if (err?.code !== 'ERR_MODULE_NOT_FOUND' && err?.code !== 'ERR_PACKAGE_PATH_NOT_EXPORTED') throw err;
+  }
+  const mod = await import(new URL('../../../lib/blind-index.js', import.meta.url).href);
+  return mod.computeSaltedTombstoneHmac;
+}
+
+const computeSaltedTombstoneHmac = await loadSaltedTombstoneHelper();
+
 export const NODE_KINDS = Object.freeze([
   'goal',
   'workstream',
@@ -14,6 +27,17 @@ export const NODE_KINDS = Object.freeze([
   'parked_item',
   'constraint',
   'entity',
+  'person',
+  'channel',
+  'group',
+  'flow',
+  'app',
+  'policy_norm',
+  'procedure',
+  'decision',
+  'commitment',
+  'metric',
+  'incident',
 ]);
 
 export const PRIORITY_TIERS = Object.freeze([
@@ -28,7 +52,20 @@ export const EPISTEMIC_LEVELS = Object.freeze([
   'document_evidence',
   'verified_fact',
   'business_settlement',
+  'outcome_derived',
 ]);
+
+const LANE_ORDER = Object.freeze({
+  external_guest: 0,
+  workspace_team: 1,
+  owner_private: 2,
+});
+
+const TAINT_ORDER = Object.freeze({
+  trusted_owner: 0,
+  internal_team: 1,
+  untrusted_external: 2,
+});
 
 export const EDGE_TYPES = Object.freeze([
   'part_of',
@@ -113,6 +150,8 @@ CREATE TABLE IF NOT EXISTS revision (
   wake_cues_json TEXT NOT NULL DEFAULT '[]',
   auto_expire_at TEXT,
   owner_id TEXT,
+  lane TEXT NOT NULL DEFAULT 'external_guest',
+  taint TEXT NOT NULL DEFAULT 'untrusted_external',
   confirm_timestamps_json TEXT NOT NULL DEFAULT '[]',
   last_asked_at TEXT,
   created_at TEXT NOT NULL,
@@ -129,6 +168,8 @@ CREATE TABLE IF NOT EXISTS edge (
   edge_type TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'active',
   reason TEXT NOT NULL DEFAULT '',
+  lane TEXT NOT NULL DEFAULT 'external_guest',
+  taint TEXT NOT NULL DEFAULT 'untrusted_external',
   valid_from TEXT,
   valid_to TEXT,
   known_from_seq INTEGER NOT NULL,
@@ -138,6 +179,15 @@ CREATE TABLE IF NOT EXISTS edge (
   FOREIGN KEY (tenant_id, src_node_id) REFERENCES node(tenant_id, node_id),
   FOREIGN KEY (tenant_id, dst_node_id) REFERENCES node(tenant_id, node_id),
   FOREIGN KEY (tenant_id, known_from_seq) REFERENCES event(tenant_id, seq)
+);
+
+CREATE TABLE IF NOT EXISTS tombstone (
+  tenant_id TEXT NOT NULL,
+  tier TEXT NOT NULL,
+  digest TEXT NOT NULL,
+  reason TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (tenant_id, tier, digest)
 );
 
 CREATE TABLE IF NOT EXISTS support (
@@ -243,13 +293,21 @@ export function createBiTemporalLedgerStore({
   const adapter = storage || createSqliteStorageAdapter({ dbPath });
   const ownsAdapter = !storage;
   adapter.exec(SCHEMA_SQL);
-  // Idempotent additive schema upgrade for pre-v2.25 SQLite databases.
+  // Idempotent additive schema upgrade for pre-v2.34 SQLite databases.
   try {
     const cols = new Set(adapter.prepare('PRAGMA table_info(event)').all().map((c) => c.name));
     if (!cols.has('lane')) adapter.exec("ALTER TABLE event ADD COLUMN lane TEXT NOT NULL DEFAULT 'external_guest'");
     if (!cols.has('taint')) adapter.exec("ALTER TABLE event ADD COLUMN taint TEXT NOT NULL DEFAULT 'untrusted_external'");
     if (!cols.has('based_on_seq')) adapter.exec('ALTER TABLE event ADD COLUMN based_on_seq INTEGER');
+    const revCols = new Set(adapter.prepare('PRAGMA table_info(revision)').all().map((c) => c.name));
+    if (!revCols.has('lane')) adapter.exec("ALTER TABLE revision ADD COLUMN lane TEXT NOT NULL DEFAULT 'external_guest'");
+    if (!revCols.has('taint')) adapter.exec("ALTER TABLE revision ADD COLUMN taint TEXT NOT NULL DEFAULT 'untrusted_external'");
+    const edgeCols = new Set(adapter.prepare('PRAGMA table_info(edge)').all().map((c) => c.name));
+    if (!edgeCols.has('lane')) adapter.exec("ALTER TABLE edge ADD COLUMN lane TEXT NOT NULL DEFAULT 'external_guest'");
+    if (!edgeCols.has('taint')) adapter.exec("ALTER TABLE edge ADD COLUMN taint TEXT NOT NULL DEFAULT 'untrusted_external'");
   } catch { /* ignore if adapter does not expose PRAGMA */ }
+
+  const fallbackSaltKey = crypto.randomBytes(32);
 
   const stmts = {
     maxSeq: adapter.prepare('SELECT COALESCE(MAX(seq), 0) AS max_seq FROM event WHERE tenant_id = ?'),
@@ -318,13 +376,21 @@ export function createBiTemporalLedgerStore({
       UPDATE revision SET known_to_seq = ?
       WHERE tenant_id = ? AND node_id = ? AND known_to_seq IS NULL
     `),
+    closeSingleRevision: adapter.prepare(`
+      UPDATE revision SET known_to_seq = ?
+      WHERE tenant_id = ? AND node_id = ? AND rev = ? AND known_to_seq IS NULL
+    `),
+    trimOpenValidTo: adapter.prepare(`
+      UPDATE revision SET valid_to = ?
+      WHERE tenant_id = ? AND node_id = ? AND rev = ?
+    `),
     insertRevision: adapter.prepare(`
       INSERT INTO revision (
         tenant_id, node_id, rev, priority_tier, title, summary, payload_json, status, epistemic_level,
         valid_from, valid_to, known_from_seq, known_to_seq, date_precision, due_at,
         has_legal_consequence, reopen_condition, wake_cues_json, auto_expire_at,
-        owner_id, confirm_timestamps_json, last_asked_at, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        owner_id, lane, taint, confirm_timestamps_json, last_asked_at, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `),
     getRevisionAtSeq: adapter.prepare(`
       SELECT r.*, n.kind, n.business_key, n.created_seq, n.updated_seq
@@ -335,6 +401,15 @@ export function createBiTemporalLedgerStore({
         AND (r.known_to_seq IS NULL OR r.known_to_seq > ?)
       ORDER BY r.rev DESC
       LIMIT 1
+    `),
+    listNodeRevisionsAtSeq: adapter.prepare(`
+      SELECT r.*, n.kind, n.business_key, n.created_seq, n.updated_seq
+      FROM revision r
+      JOIN node n ON n.tenant_id = r.tenant_id AND n.node_id = r.node_id
+      WHERE r.tenant_id = ? AND r.node_id = ?
+        AND r.known_from_seq <= ?
+        AND (r.known_to_seq IS NULL OR r.known_to_seq > ?)
+      ORDER BY r.rev DESC
     `),
     listRevisionsAtSeq: adapter.prepare(`
       SELECT r.*, n.kind, n.business_key, n.created_seq, n.updated_seq
@@ -348,9 +423,22 @@ export function createBiTemporalLedgerStore({
     insertEdge: adapter.prepare(`
       INSERT INTO edge (
         tenant_id, edge_id, src_node_id, dst_node_id, edge_type, status, reason,
-        valid_from, valid_to, known_from_seq, known_to_seq, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        lane, taint, valid_from, valid_to, known_from_seq, known_to_seq, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `),
+    forgetNodeRevisions: adapter.prepare(`
+      UPDATE revision
+      SET status = 'forgotten', known_to_seq = COALESCE(known_to_seq, ?),
+          title = '[FORGOTTEN]', summary = '[FORGOTTEN]', payload_json = '{}'
+      WHERE tenant_id = ? AND node_id = ?
+    `),
+    insertTombstone: adapter.prepare(`
+      INSERT OR REPLACE INTO tombstone (tenant_id, tier, digest, reason, created_at)
+      VALUES (?, ?, ?, ?, ?)
+    `),
+    listTombstones: adapter.prepare(
+      'SELECT * FROM tombstone WHERE tenant_id = ? ORDER BY created_at DESC'
+    ),
     closeEdge: adapter.prepare(
       'UPDATE edge SET known_to_seq = ?, status = ? WHERE tenant_id = ? AND edge_id = ? AND known_to_seq IS NULL'
     ),
@@ -450,6 +538,8 @@ export function createBiTemporalLedgerStore({
       wakeCues: parseJsonSafe(row.wake_cues_json, []),
       autoExpireAt: row.auto_expire_at,
       ownerId: row.owner_id,
+      lane: row.lane || 'external_guest',
+      taint: row.taint || 'untrusted_external',
       confirmTimestamps,
       lastAskedAt: row.last_asked_at,
       createdSeq: Number(row.created_seq),
@@ -457,6 +547,38 @@ export function createBiTemporalLedgerStore({
       createdAt: row.created_at,
       supports,
     };
+  }
+
+  function deriveLaneAndTaint(tenantId, supports, explicitLane = null, explicitTaint = null) {
+    let minLaneRank = Infinity;
+    let derivedLane = explicitLane && LANE_ORDER[explicitLane] !== undefined ? explicitLane : null;
+    let maxTaintRank = -1;
+    let derivedTaint = explicitTaint && TAINT_ORDER[explicitTaint] !== undefined ? explicitTaint : null;
+
+    for (const s of supports || []) {
+      const ev = stmts.getEvent.get(tenantId, Number(s?.sourceSeq));
+      if (!ev) continue;
+      const evLane = ev.lane && LANE_ORDER[ev.lane] !== undefined ? ev.lane : 'external_guest';
+      const evTaint = ev.taint && TAINT_ORDER[ev.taint] !== undefined ? ev.taint : 'untrusted_external';
+      if (LANE_ORDER[evLane] < minLaneRank) {
+        minLaneRank = LANE_ORDER[evLane];
+        if (!derivedLane) derivedLane = evLane;
+        else if (LANE_ORDER[evLane] < LANE_ORDER[derivedLane]) derivedLane = evLane;
+      }
+      if (TAINT_ORDER[evTaint] > maxTaintRank) {
+        maxTaintRank = TAINT_ORDER[evTaint];
+        if (!derivedTaint) derivedTaint = evTaint;
+        else if (TAINT_ORDER[evTaint] > TAINT_ORDER[derivedTaint]) derivedTaint = evTaint;
+      }
+    }
+    const finalLane = derivedLane || 'external_guest';
+    const finalTaint = derivedTaint || 'untrusted_external';
+    if (explicitLane === 'owner_private' && finalTaint === 'untrusted_external') {
+      const err = new Error('ERR_TAINTED_OWNER_PRIVATE_WRITE: untrusted_external support cannot write to owner_private');
+      err.code = 'ERR_TAINTED_OWNER_PRIVATE_WRITE';
+      throw err;
+    }
+    return { lane: finalLane, taint: finalTaint };
   }
 
   function appendEvent(tenantId, ev = {}) {
@@ -598,9 +720,24 @@ export function createBiTemporalLedgerStore({
 
   function upsertNodeRevision(tenantId, spec = {}) {
     const t = assertTenantId(tenantId);
-    const kind = NODE_KINDS.includes(spec.kind) ? spec.kind : 'workstream';
+    if (spec.kind !== undefined && spec.kind !== null && spec.kind !== '' && !NODE_KINDS.includes(spec.kind)) {
+      const err = new Error(`ERR_UNKNOWN_NODE_KIND: Unknown node kind "${spec.kind}"`);
+      err.code = 'ERR_UNKNOWN_NODE_KIND';
+      throw err;
+    }
+    if (
+      spec.epistemicLevel !== undefined
+      && spec.epistemicLevel !== null
+      && spec.epistemicLevel !== ''
+      && !EPISTEMIC_LEVELS.includes(spec.epistemicLevel)
+    ) {
+      const err = new Error(`ERR_UNKNOWN_EPISTEMIC_LEVEL: Unknown epistemicLevel "${spec.epistemicLevel}"`);
+      err.code = 'ERR_UNKNOWN_EPISTEMIC_LEVEL';
+      throw err;
+    }
+    const kind = spec.kind || 'workstream';
     const priorityTier = PRIORITY_TIERS.includes(spec.priorityTier) ? spec.priorityTier : 'CRITICAL_ACTIVE';
-    const epistemicLevel = EPISTEMIC_LEVELS.includes(spec.epistemicLevel) ? spec.epistemicLevel : 'user_claim';
+    const epistemicLevel = spec.epistemicLevel || 'user_claim';
     const knownFromSeq = Number(spec.knownFromSeq || getHeadSeq(t));
     const supports = spec.supports || [];
     const createdAt = String(spec.createdAt || now());
@@ -610,6 +747,7 @@ export function createBiTemporalLedgerStore({
       if (!stmts.getEvent.get(t, knownFromSeq)) {
         throw new Error(`knownFromSeq ${knownFromSeq} does not exist in tenant ${t}`);
       }
+      const { lane, taint } = deriveLaneAndTaint(t, supports, spec.lane || null, spec.taint || null);
       let nodeId = spec.nodeId ? String(spec.nodeId) : null;
       if (!nodeId && spec.businessKey) {
         const found = stmts.findNodeByBusinessKey.get(t, String(spec.businessKey));
@@ -643,14 +781,45 @@ export function createBiTemporalLedgerStore({
       const prevRev = Number(stmts.maxRev.get(t, nodeId)?.max_rev || 0);
       const prevRow = prevRev > 0 ? stmts.getRevisionAtSeq.get(t, nodeId, knownFromSeq, knownFromSeq) : null;
       const nextRev = prevRev + 1;
+
+      // Defect #1 fix: scheduling a future-dated rule trims prevRow.valid_to instead of closing known_to_seq;
+      // and editing an existing future revision closes ONLY overlapping open revisions, preserving earlier non-overlapping windows!
+      const isFutureSchedule = Boolean(
+        prevRow
+        && (spec.temporalOp === 'schedule_future' || spec.preserveCurrentWindow === true)
+        && spec.validFrom
+        && (!prevRow.valid_from || String(spec.validFrom) > String(prevRow.valid_from)),
+      );
       if (prevRev > 0) {
-        stmts.closeOpenRevision.run(knownFromSeq, t, nodeId);
+        if (isFutureSchedule) {
+          stmts.trimOpenValidTo.run(String(spec.validFrom), t, nodeId, Number(prevRow.rev));
+        } else if (spec.validFrom) {
+          const openRevs = stmts.listNodeRevisionsAtSeq.all(t, nodeId, knownFromSeq, knownFromSeq);
+          for (const r of openRevs) {
+            // Preserve earlier historical/current revisions whose valid_to already ends at or before spec.validFrom!
+            if (r.valid_to && String(r.valid_to) <= String(spec.validFrom)) continue;
+            stmts.closeSingleRevision.run(knownFromSeq, t, nodeId, Number(r.rev));
+          }
+        } else {
+          stmts.closeOpenRevision.run(knownFromSeq, t, nodeId);
+        }
       }
 
-      // Independent confirmation timestamps (ONLY human/evidence confirmations — NEVER bot self-mentions!)
+      // Defect #5 fix: Independent confirmation timestamps ONLY when genuinely corroborated (never bot/duplicate self-inflation!)
       const prevConfirms = prevRow ? parseJsonSafe(prevRow.confirm_timestamps_json, []) : [];
       const mergedConfirms = [...prevConfirms];
-      if (spec.independentConfirm !== false) {
+      const priorSupportSeqs = prevRow
+        ? new Set(stmts.listSupportsForTarget.all(t, 'revision', nodeId, Number(prevRow.rev)).map((r) => Number(r.source_seq)))
+        : new Set();
+      const hasNewIndependentSupport = prevRev === 0 || supports.some((s) => {
+        const seq = Number(s?.sourceSeq);
+        if (priorSupportSeqs.has(seq)) return false;
+        const ev = stmts.getEvent.get(t, seq);
+        if (!ev) return false;
+        if (ev.event_type === 'bot_reply' || ev.sender_role === 'assistant' || ev.sender_role === 'bot') return false;
+        return true;
+      });
+      if (spec.independentConfirm === true || (spec.independentConfirm !== false && hasNewIndependentSupport)) {
         const confirmTs = String(spec.confirmAt || createdAt);
         if (!mergedConfirms.includes(confirmTs)) mergedConfirms.push(confirmTs);
       }
@@ -687,6 +856,8 @@ export function createBiTemporalLedgerStore({
         JSON.stringify(wakeCues),
         spec.autoExpireAt !== undefined ? spec.autoExpireAt : (prevRow?.auto_expire_at ?? null),
         spec.ownerId !== undefined ? spec.ownerId : (prevRow?.owner_id ?? null),
+        lane,
+        taint,
         JSON.stringify(mergedConfirms),
         spec.lastAskedAt !== undefined ? spec.lastAskedAt : (prevRow?.last_asked_at ?? null),
         createdAt
@@ -728,6 +899,7 @@ export function createBiTemporalLedgerStore({
 
     return adapter.transaction(() => {
       validateSupports(t, supports, null);
+      const { lane, taint } = deriveLaneAndTaint(t, supports, spec.lane || null, spec.taint || null);
       if (!stmts.getNode.get(t, String(spec.srcNodeId)) || !stmts.getNode.get(t, String(spec.dstNodeId))) {
         throw new Error('EDGE_ENDPOINT_MISSING: Both srcNodeId and dstNodeId must exist in the same tenant');
       }
@@ -739,6 +911,8 @@ export function createBiTemporalLedgerStore({
         edgeType,
         String(spec.status || (edgeType === 'may_match' ? 'candidate' : 'active')),
         String(spec.reason || ''),
+        lane,
+        taint,
         spec.validFrom ?? null,
         spec.validTo ?? null,
         knownFromSeq,
@@ -767,6 +941,8 @@ export function createBiTemporalLedgerStore({
         edgeType,
         status: String(spec.status || (edgeType === 'may_match' ? 'candidate' : 'active')),
         reason: String(spec.reason || ''),
+        lane,
+        taint,
         knownFromSeq,
       };
     });
@@ -789,9 +965,15 @@ export function createBiTemporalLedgerStore({
   function getNodeAt(tenantId, nodeId, { asOfSeq = null, validAt = null } = {}) {
     const t = assertTenantId(tenantId);
     const seq = asOfSeq != null ? Number(asOfSeq) : getHeadSeq(t);
-    const row = stmts.getRevisionAtSeq.get(t, String(nodeId), seq, seq);
-    if (!row || !isWithinValidWindow(row, validAt)) return null;
-    return hydrateNodeRev(row);
+    if (!validAt) {
+      const row = stmts.getRevisionAtSeq.get(t, String(nodeId), seq, seq);
+      return row ? hydrateNodeRev(row) : null;
+    }
+    const rows = stmts.listNodeRevisionsAtSeq.all(t, String(nodeId), seq, seq);
+    for (const r of rows) {
+      if (isWithinValidWindow(r, validAt)) return hydrateNodeRev(r);
+    }
+    return null;
   }
 
   function listNodes(tenantId, {
@@ -808,9 +990,9 @@ export function createBiTemporalLedgerStore({
     const seen = new Set();
     const out = [];
     for (const r of rows) {
+      if (!isWithinValidWindow(r, validAt)) continue;
       if (seen.has(r.node_id)) continue;
       seen.add(r.node_id);
-      if (!isWithinValidWindow(r, validAt)) continue;
       if (Array.isArray(kinds) && kinds.length && !kinds.includes(r.kind)) continue;
       if (Array.isArray(tiers) && tiers.length && !tiers.includes(r.priority_tier)) continue;
       if (Array.isArray(statuses) && statuses.length && !statuses.includes(r.status)) continue;
@@ -836,11 +1018,60 @@ export function createBiTemporalLedgerStore({
         edgeType: e.edge_type,
         status: e.status,
         reason: e.reason,
+        lane: e.lane || 'external_guest',
+        taint: e.taint || 'untrusted_external',
         validFrom: e.valid_from,
         validTo: e.valid_to,
         knownFromSeq: Number(e.known_from_seq),
         knownToSeq: e.known_to_seq != null ? Number(e.known_to_seq) : null,
       }));
+  }
+
+  function forgetNode(tenantId, nodeId, { reason = 'user_request', saltKey = null, purgeSupportingEvents = false } = {}) {
+    const t = assertTenantId(tenantId);
+    const nid = String(nodeId || '').trim();
+    if (!nid) throw new Error('forgetNode requires nodeId');
+    const createdAt = String(now());
+    const key = saltKey || fallbackSaltKey;
+    const result = adapter.transaction(() => {
+      const head = getHeadSeq(t);
+      const current = stmts.getRevisionAtSeq.get(t, nid, head, head);
+      if (purgeSupportingEvents) {
+        const supSeqs = adapter.prepare(
+          "SELECT DISTINCT source_seq FROM support WHERE tenant_id = ? AND target_kind = 'revision' AND target_id = ?",
+        ).all(t, nid).map((r) => Number(r.source_seq));
+        const redactEv = adapter.prepare("UPDATE event SET body = '[FORGOTTEN]', payload_json = '{}' WHERE tenant_id = ? AND seq = ?");
+        for (const seq of supSeqs) {
+          redactEv.run(t, seq);
+          stmts.deleteFtsDoc.run(t, 'event', String(seq));
+        }
+      }
+      stmts.forgetNodeRevisions.run(head, t, nid);
+      stmts.deleteFtsDoc.run(t, 'node', nid);
+      const tombstones = [];
+      const idDigest = computeSaltedTombstoneHmac(key, 'node_id', `${t}:${nid}`);
+      stmts.insertTombstone.run(t, 'node_id', idDigest, String(reason), createdAt);
+      tombstones.push({ tier: 'node_id', digest: idDigest });
+      if (current?.title || current?.summary) {
+        const valDigest = computeSaltedTombstoneHmac(key, 'slot_value_hmac', `${t}:${nid}:${current.title || ''}:${current.summary || ''}`);
+        stmts.insertTombstone.run(t, 'slot_value_hmac', valDigest, String(reason), createdAt);
+        tombstones.push({ tier: 'slot_value_hmac', digest: valDigest });
+      }
+      return { ok: true, nodeId: nid, tombstones };
+    });
+    adapter.checkpoint();
+    return result;
+  }
+
+  function listTombstones(tenantId) {
+    const t = assertTenantId(tenantId);
+    return stmts.listTombstones.all(t).map((r) => ({
+      tenantId: r.tenant_id,
+      tier: r.tier,
+      digest: r.digest,
+      reason: r.reason,
+      createdAt: r.created_at,
+    }));
   }
 
   // 1-2 typed hops inside the SAME tenant (HippoRAG 2 principle without noisy global PPR!)
@@ -965,6 +1196,8 @@ export function createBiTemporalLedgerStore({
     upsertNodeRevision,
     addEdge,
     closeEdge,
+    forgetNode,
+    listTombstones,
     getNodeAt,
     findNodeByBusinessKey,
     listNodes,

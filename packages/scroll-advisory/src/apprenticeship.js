@@ -131,13 +131,14 @@ export function createApprenticeshipLadder({
 
     const distinctTenants = new Set(rows.map((r) => r.tenant_hash)).size;
     const distinctSources = new Set(rows.map((r) => r.location_or_source)).size;
-    const independentCount = Math.max(distinctTenants, rows.length);
+    // Defect #4 fix: strictly count distinct independent tenants (never let 1 actor repeating 3x pass!)
+    const independentCount = distinctTenants;
 
-    if (rows.length < 3 || distinctSources < 2) {
+    if (independentCount < 3 || distinctSources < 2) {
       return {
         promoted: false,
         stage: 'anecdote',
-        reason: `Requires >=3 independent cases across >=2 distinct locations/sources (have ${rows.length} cases, ${distinctSources} sources).`,
+        reason: `Requires >=3 independent tenants across >=2 distinct locations/sources (have ${independentCount} distinct tenants, ${distinctSources} sources).`,
       };
     }
 

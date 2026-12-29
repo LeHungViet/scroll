@@ -101,6 +101,25 @@ export function computeBlindIndexTokens(
   opts?: { maxTokens?: number; minLen?: number; hexBytes?: number },
 ): string[];
 
+export const BLIND_INDEX_VERSION_V2: string;
+export const TOMBSTONE_HMAC_VERSION_V2: string;
+export const BLIND_TOKEN_KINDS: Readonly<Record<string, string>>;
+export function tokenizeForBlindIndexV2(
+  text: string,
+  opts?: Record<string, unknown>,
+): Array<{ kind: string; token: string }>;
+export function computeBlindIndexTokensV2(
+  hmacKey: Buffer | string,
+  text: string,
+  opts?: Record<string, unknown>,
+): unknown[];
+export function computeSaltedTombstoneHmac(
+  saltKey: Buffer | string,
+  tier: string,
+  canonicalInput: string,
+  opts?: { hexBytes?: number },
+): string;
+
 export function sanitizeUntrustedData(text: string, opts?: { maxChars?: number }): string;
 
 export function buildRegionCDeltaBlock(opts?: {

@@ -59,6 +59,7 @@ export function createSleepTimeWorker({
       const wakeReports = [];
       for (const ev of recentEvents) {
         if (ev.eventType === 'bot_reply') continue;
+        if (ledger.getHeadSeq(t) !== startSeq) break;
         const w = problemRegister.scanWakeCandidates(t, {
           eventSeq: ev.seq,
           text: ev.body,
@@ -69,27 +70,35 @@ export function createSleepTimeWorker({
         if (w.matched.length) wakeReports.push({ seq: ev.seq, ...w });
       }
 
-      // 2. Sweep non-legal expired parked backlog items (statutory items structurally locked!)
-      const sweep = problemRegister.sweepExpiredBacklog(t, { nowIso: startedAt, sourceSeq: startSeq });
-
-      // 3. Execute optional pluggable domain sleep tasks (e.g. OCR retry, ACH counter-evidence, playbook delta)
+      // 2. CAS freshness guard BEFORE mutating sweep & custom tasks (Defect #6 fix)
+      let sweep = { archived: [], protectedStatutory: 0 };
       const taskResults = [];
-      for (const task of customTasks) {
-        if (typeof task !== 'function') continue;
-        const res = await task({ tenantId: t, asOfSeq: startSeq, ledger, problemRegister, nowIso: startedAt });
-        taskResults.push(res);
+      if (ledger.getHeadSeq(t) === startSeq) {
+        sweep = problemRegister.sweepExpiredBacklog(t, { nowIso: startedAt, sourceSeq: startSeq });
+        // 3. Execute optional pluggable domain sleep tasks (checking freshness before each task!)
+        for (const task of customTasks) {
+          if (typeof task !== 'function') continue;
+          if (ledger.getHeadSeq(t) !== startSeq) break;
+          const res = await task({
+            tenantId: t,
+            asOfSeq: startSeq,
+            ledger,
+            problemRegister,
+            nowIso: startedAt,
+            isStale: () => ledger.getHeadSeq(t) !== startSeq,
+          });
+          taskResults.push(res);
+        }
       }
 
-      // 4. Optional durable SQLite snapshot backup
+      // 4. Compare-And-Swap freshness check BEFORE publishing durable snapshot backup!
+      const endSeq = ledger.getHeadSeq(t);
+      const stale = endSeq !== startSeq;
       let backup = null;
-      if (backupDir && !ledger.storage.isMemory) {
+      if (!stale && backupDir && !ledger.storage.isMemory) {
         const safeT = t.replace(/[^a-zA-Z0-9_-]+/g, '_');
         backup = ledger.backupTo(`${backupDir}/${safeT}-seq-${startSeq}.sqlite`);
       }
-
-      // 5. Compare-And-Swap freshness check: did new events arrive while worker was running?
-      const endSeq = ledger.getHeadSeq(t);
-      const stale = endSeq !== startSeq;
       const summary = {
         asOfSeq: startSeq,
         endSeq,
