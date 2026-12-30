@@ -1,0 +1,24 @@
+{
+  "name": "@agentpro/scroll-workspace-graph",
+  "version": "2.34.0",
+  "description": "Zero-dependency Workspace Knowledge Graph kernel for @agentpro/scroll: 19 canonical node kinds, 4 epistemic planes, true bi-temporal claims, Intersection ACL & ScopeKey entity isolation, 7-step zero-approval autonomous consolidation, 3-verb forgetting (mute/retract/hard_forget) with salted 3-tier tombstones, scroll-bi/2 Unicode blind indexing, Frozen Context Capsule compiler, .scrollpack/1.1 Merkle-DAG export, and async GraphStore port.",
+  "type": "module",
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./pure": "./src/pure.js",
+    "./package.json": "./package.json"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "files": [
+    "src",
+    "README.md"
+  ],
+  "dependencies": {},
+  "peerDependencies": {
+    "@agentpro/scroll": "^2.34.0"
+  },
+  "license": "MIT"
+}

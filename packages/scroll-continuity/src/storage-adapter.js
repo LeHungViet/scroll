@@ -24,6 +24,7 @@ export function createSqliteStorageAdapter({
     : 'NORMAL';
   db.exec(`PRAGMA synchronous = ${syncMode};`);
   db.exec('PRAGMA foreign_keys = ON;');
+  db.exec('PRAGMA secure_delete = ON;');
   db.exec(`PRAGMA busy_timeout = ${Math.max(500, Number(busyTimeoutMs) || 5000)};`);
 
   let closed = false;

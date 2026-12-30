@@ -75,6 +75,7 @@ export * from './lib/audit-decision.js';
 export * from './lib/goals.js';
 export * from './lib/online-eval.js';
 export * from './lib/promote-trace.js';
+export * from './lib/blind-index.js';
 // Explicit disambiguation for `parseAmount` exported by both `people.js` and `grounding.js`
 export { parseAmount } from './lib/grounding.js';
 export {
