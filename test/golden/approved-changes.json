@@ -4,6 +4,14 @@
   {
    "diff": "..SCROLL_ALIAS_REMOVAL_VERSION: expected \"2.33.0\", got \"2.34.0\"",
    "decision": "2.33 is additive only; removing the 2.32 aliases moves to 2.34 (plan decision K1)"
+  },
+  {
+   "diff": "..applyAiLabel.params.label: expected \"'[AI Assistant]'\", got \"''\"",
+   "decision": "Eric Le 2026-12-30: remove raw [AI Assistant] text prefix injection across all SCROLL agents"
+  },
+  {
+   "diff": "..createChatSessionRuntime.params.aiLabel: expected \"'[AI Assistant]'\", got \"''\"",
+   "decision": "Eric Le 2026-12-30: remove raw [AI Assistant] text prefix injection across all SCROLL agents"
   }
  ]
 }
